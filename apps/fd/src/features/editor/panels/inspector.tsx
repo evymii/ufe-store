@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { RangeField } from "@/components/ui/range-field";
 import { cn } from "@/lib/utils";
 import { useEditorStore } from "../state/editor-store";
-import { Swatches } from "./swatch";
+import { Swatches } from "@/components/ui/swatch";
 
 export function Inspector() {
   const config = useEditorStore((s) => s.config)!;
@@ -114,7 +114,7 @@ export function Inspector() {
           <div className="space-y-2">
             <Label className="text-xs font-medium text-neutral-600">Colour</Label>
             <Swatches
-              size="sm"
+              label="Colour"
               colors={config.colors}
               value={el.colorId}
               onChange={(id) => update({ colorId: id })}
@@ -190,7 +190,7 @@ export function Inspector() {
             <div className="space-y-2">
               <Label className="text-xs font-medium text-neutral-600">Logo colour</Label>
               <Swatches
-                size="sm"
+                label="Logo colour"
                 colors={config.colors.filter((c) => logo.colorIds.includes(c.id))}
                 value={el.tintColorId}
                 onChange={(id) => update({ tintColorId: id })}

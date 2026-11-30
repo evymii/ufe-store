@@ -23,7 +23,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { storeApi } from "@/lib/api/endpoints";
-import { Swatches } from "@/features/editor/panels/swatch";
+import { Swatches } from "@/components/ui/swatch";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { defaultGarmentColorId, garmentColorOptions, zoneColorsFor } from "./garment-colors";
 
@@ -221,9 +221,9 @@ function Hero({ products, loading }: { products: ProductSummaryDto[]; loading: b
                   {colorName && <span className="text-neutral-900">— {colorName}</span>}
                 </p>
                 <Swatches
+                  label="Colour"
                   colors={options}
                   value={colorId}
-                  size="sm"
                   onChange={(id) => active && setColorBySlug((m) => ({ ...m, [active.slug]: id }))}
                 />
               </div>

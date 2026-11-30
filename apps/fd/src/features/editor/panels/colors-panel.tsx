@@ -1,7 +1,7 @@
 "use client";
 
 import { useEditorStore } from "../state/editor-store";
-import { Swatches } from "./swatch";
+import { Swatches } from "@/components/ui/swatch";
 
 export function ColorsPanel() {
   const config = useEditorStore((s) => s.config)!;
@@ -23,6 +23,7 @@ export function ColorsPanel() {
               </span>
             </div>
             <Swatches
+              label={zone.label}
               colors={colors}
               value={current}
               onChange={(id) => setZoneColor(zone.key, id)}

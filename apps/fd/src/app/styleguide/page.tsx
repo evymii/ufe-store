@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { ComponentSpecimens } from "./component-specimens";
 
 /**
  * Dev-only token specimen, mirroring the Figma frame "00 Foundations". It renders the real
@@ -105,6 +106,9 @@ export default function StyleguidePage() {
           </div>
         ))}
       </div>
+
+      <SectionLabel>Components · logo, buttons (L and M), chips, swatches, tag</SectionLabel>
+      <ComponentSpecimens />
     </main>
   );
 }
