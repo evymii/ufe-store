@@ -1,0 +1,26 @@
+{
+  "name": "university-merch-store",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @ums/backend --filter @ums/frontend dev",
+    "dev:frontend": "pnpm --filter @ums/frontend dev",
+    "dev:backend": "pnpm --filter @ums/backend dev",
+    "build": "pnpm -r build",
+    "start": "pnpm --parallel --filter @ums/backend --filter @ums/frontend start",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "pnpm --filter @ums/backend db:migrate",
+    "db:seed": "pnpm --filter @ums/backend db:seed",
+    "db:reset": "pnpm --filter @ums/backend db:reset"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
+  }
+}

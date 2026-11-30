@@ -1,0 +1,175 @@
+import type { Request } from "express";
+import type { Prisma } from "@prisma/client";
+import {
+  DEFAULT_CAMERA_PRESETS,
+  cameraPresetsSchema,
+  type CameraPresets,
+  type ModelUpdateInput,
+  type ModelValidationReport,
+  type ProductModelDto,
+} from "@ums/shared";
+import { prisma } from "../../config/prisma";
+import { storage } from "../../storage/storage";
+import { AppError } from "../../utils/errors";
+import { audit } from "../audit/audit.service";
+import { storeAsset, toAssetDto } from "../assets/asset.service";
+import { validateGlb } from "./model-validator";
+
+const include = {
+  asset: true,
+  _count: { select: { configs: true } },
+} satisfies Prisma.ProductModelInclude;
+type ModelRow = Prisma.ProductModelGetPayload<{ include: typeof include }>;
+
+export const toModelDto = (m: ModelRow): ProductModelDto => ({
+  id: m.id,
+  name: m.name,
+  version: m.version,
+  status: m.status,
+  asset: toAssetDto(m.asset),
+  meshNames: m.meshNames,
+  validation: (m.validation as ModelValidationReport | null) ?? null,
+  cameraPresets: parsePresets(m.cameraPresets),
+  notes: m.notes,
+  productCount: m._count.configs,
+  updatedAt: m.updatedAt.toISOString(),
+});
+
+export function parsePresets(json: unknown): CameraPresets {
+  const parsed = cameraPresetsSchema.safeParse(json);
+  return parsed.success ? parsed.data : DEFAULT_CAMERA_PRESETS;
+}
+
+/** Frames the model from four sides based on its bounding box. */
+export function presetsFromBounds(report: ModelValidationReport): CameraPresets {
+  const bb = report.boundingBox;
+  if (!bb) return DEFAULT_CAMERA_PRESETS;
+  const c: [number, number, number] = [
+    (bb.min[0] + bb.max[0]) / 2,
+    (bb.min[1] + bb.max[1]) / 2,
+    (bb.min[2] + bb.max[2]) / 2,
+  ];
+  const size = Math.max(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1]);
+  const d = size * 1.9;
+  const r = (n: number) => Math.round(n * 1000) / 1000;
+  const at = (dx: number, dz: number) => ({
+    position: [r(c[0] + dx), r(c[1] + size * 0.05), r(c[2] + dz)] as [number, number, number],
+    target: c.map(r) as [number, number, number],
+  });
+  return { front: at(0, d), back: at(0, -d), left: at(-d, 0), right: at(d, 0) };
+}
+
+const statusFrom = (report: ModelValidationReport): "VALID" | "INVALID" =>
+  report.ok ? "VALID" : "INVALID";
+
+export async function list() {
+  const rows = await prisma.productModel.findMany({
+    where: { deletedAt: null },
+    include,
+    orderBy: { updatedAt: "desc" },
+  });
+  return rows.map(toModelDto);
+}
+
+export async function get(id: string) {
+  return toModelDto(await getOrThrow(id));
+}
+
+export async function create(req: Request, file: Express.Multer.File, name: string) {
+  const asset = await storeAsset({
+    kind: "MODEL",
+    buffer: file.buffer,
+    originalName: file.originalname,
+    userId: req.user?.id,
+  });
+  const report = await validateGlb(file.buffer);
+  const row = await prisma.productModel.create({
+    data: {
+      name,
+      assetId: asset.id,
+      status: statusFrom(report),
+      meshNames: report.meshes.map((m) => m.name),
+      validation: report as unknown as Prisma.InputJsonValue,
+      cameraPresets: presetsFromBounds(report),
+    },
+    include,
+  });
+  await audit(req, "model.create", "ProductModel", row.id, {
+    name,
+    assetId: asset.id,
+    ok: report.ok,
+  });
+  return toModelDto(row);
+}
+
+/** Uploading a new file bumps the model version; the previous asset is retained. */
+export async function replaceFile(req: Request, id: string, file: Express.Multer.File) {
+  const existing = await getOrThrow(id);
+  const asset = await storeAsset({
+    kind: "MODEL",
+    buffer: file.buffer,
+    originalName: file.originalname,
+    userId: req.user?.id,
+  });
+  const report = await validateGlb(file.buffer);
+  const row = await prisma.productModel.update({
+    where: { id },
+    data: {
+      assetId: asset.id,
+      version: existing.version + 1,
+      status: statusFrom(report),
+      meshNames: report.meshes.map((m) => m.name),
+      validation: report as unknown as Prisma.InputJsonValue,
+      // A new file may have different proportions; re-frame the camera views.
+      cameraPresets: presetsFromBounds(report),
+    },
+    include,
+  });
+  await audit(req, "model.replace_file", "ProductModel", id, {
+    from: existing.assetId,
+    to: asset.id,
+    version: row.version,
+    ok: report.ok,
+  });
+  return toModelDto(row);
+}
+
+export async function revalidate(req: Request, id: string) {
+  const existing = await getOrThrow(id);
+  const report = await validateGlb(await storage.get(existing.asset.storageKey));
+  const row = await prisma.productModel.update({
+    where: { id },
+    data: {
+      status: statusFrom(report),
+      meshNames: report.meshes.map((m) => m.name),
+      validation: report as unknown as Prisma.InputJsonValue,
+    },
+    include,
+  });
+  await audit(req, "model.validate", "ProductModel", id, { ok: report.ok });
+  return toModelDto(row);
+}
+
+export async function update(req: Request, id: string, input: ModelUpdateInput) {
+  await getOrThrow(id);
+  const row = await prisma.productModel.update({ where: { id }, data: input, include });
+  await audit(req, "model.update", "ProductModel", id, input as Prisma.InputJsonValue);
+  return toModelDto(row);
+}
+
+export async function remove(req: Request, id: string) {
+  const existing = await getOrThrow(id);
+  if (existing._count.configs > 0)
+    throw AppError.conflict("Model is assigned to products; unassign it before deleting");
+  await prisma.productModel.update({
+    where: { id },
+    data: { deletedAt: new Date(), status: "ARCHIVED" },
+  });
+  await audit(req, "model.delete", "ProductModel", id);
+}
+
+async function getOrThrow(id: string) {
+  const row = await prisma.productModel.findFirst({ where: { id, deletedAt: null }, include });
+  if (!row) throw AppError.notFound("Model");
+  return row;
+}

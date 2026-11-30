@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="420" viewBox="0 0 420 420">
+  <circle cx="210" cy="210" r="196" fill="none" stroke="#FFFFFF" stroke-width="10"/>
+  <circle cx="210" cy="210" r="132" fill="none" stroke="#FFFFFF" stroke-width="4"/>
+  <path d="M210 120 L232 178 L294 180 L245 218 L262 278 L210 243 L158 278 L175 218 L126 180 L188 178 Z" fill="#FFFFFF"/>
+  <text x="210" y="62" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="34" fill="#FFFFFF" letter-spacing="10" dominant-baseline="middle">NORTHBRIDGE</text>
+  <text x="210" y="372" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="34" fill="#FFFFFF" letter-spacing="10">EST. 1891</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="480" viewBox="0 0 400 480">
+  <path d="M200 12 L380 60 L380 230 C380 350 300 430 200 468 C100 430 20 350 20 230 L20 60 Z" fill="#C9A227"/>
+  <path d="M200 34 L358 76 L358 230 C358 336 288 408 200 444 C112 408 42 336 42 230 L42 76 Z" fill="#14213D"/>
+  <path d="M42 170 L358 170 L358 200 L42 200 Z" fill="#C9A227"/>
+  <text x="200" y="146" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="96" fill="#F5F1E6" letter-spacing="6">NU</text>
+  <path d="M120 250 C150 236 180 236 200 252 C220 236 250 236 280 250 L280 352 C250 338 220 338 200 354 C180 338 150 338 120 352 Z" fill="#F5F1E6"/>
+  <path d="M200 252 L200 354" stroke="#14213D" stroke-width="5"/>
+  <text x="200" y="398" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="26" fill="#C9A227" letter-spacing="8">MDCCCXCI</text>
+</svg>

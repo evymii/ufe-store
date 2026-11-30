@@ -1,0 +1,596 @@
+// University Merchandise Store — relational schema (PostgreSQL)
+//
+// Conventions
+// - Money: integer minor units (cents) + ISO currency.
+// - Soft deletion: `deletedAt` on records that designs/orders may reference. Never hard-delete
+//   an asset, logo, font, colour, model or product that a design/order depends on.
+// - Draft/publish: catalogue rows have `status`. Product customisation is edited as a draft
+//   (CustomizationConfig + zones + regions + join tables) and published as an immutable
+//   ConfigurationRelease snapshot, which is what the storefront/editor read.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ModelStatus {
+  UPLOADED
+  VALID
+  INVALID
+  ARCHIVED
+}
+
+enum AssetKind {
+  MODEL
+  LOGO
+  FONT
+  IMAGE
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  IN_REVIEW
+  IN_PRODUCTION
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum ReservationStatus {
+  ACTIVE
+  COMMITTED
+  RELEASED
+}
+
+// ------------------------------------------------------------------------------------------------
+// Identity
+// ------------------------------------------------------------------------------------------------
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  /// Optional sign-in name for staff accounts (admins sign in at /admin/login with it).
+  username     String?   @unique
+  passwordHash String
+  name         String
+  role         Role      @default(CUSTOMER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  designs       Design[]
+  carts         Cart[]
+  orders        Order[]
+  auditLogs     AuditLog[]
+  assets        Asset[]
+  releases      ConfigurationRelease[]
+  statusChanges OrderStatusHistory[]
+
+  @@index([role])
+}
+
+model University {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+// ------------------------------------------------------------------------------------------------
+// Assets (immutable files in object storage). Replacing a file creates a new Asset row.
+// ------------------------------------------------------------------------------------------------
+
+model Asset {
+  id           String    @id @default(cuid())
+  kind         AssetKind
+  storageKey   String    @unique
+  mimeType     String
+  sizeBytes    Int
+  checksum     String // sha256 hex
+  originalName String
+  width        Int?
+  height       Int?
+  createdById  String?
+  createdBy    User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+
+  logos         Logo[]
+  fonts         Font[]
+  models        ProductModel[]
+  productImages ProductImage[]
+
+  @@index([kind])
+  @@index([checksum])
+}
+
+// ------------------------------------------------------------------------------------------------
+// Catalogue
+// ------------------------------------------------------------------------------------------------
+
+model Category {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  description String?
+  sortOrder   Int           @default(0)
+  status      PublishStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+  products    Product[]
+
+  @@index([status, sortOrder])
+}
+
+model Product {
+  id           String        @id @default(cuid())
+  universityId String?
+  university   University?   @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  categoryId   String
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name         String
+  slug         String        @unique
+  description  String        @default("")
+  basePrice    Int
+  currency     String        @default("USD") @db.Char(3)
+  featured     Boolean       @default(false)
+  status       PublishStatus @default(DRAFT)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  deletedAt    DateTime?
+
+  images        ProductImage[]
+  variants      ProductVariant[]
+  zones         ProductZone[]
+  regions       PlacementRegion[]
+  customization CustomizationConfig?
+  releases      ConfigurationRelease[]
+  logos         ProductLogo[]
+  fonts         ProductFont[]
+  colors        ProductColor[]
+  designs       Design[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+
+  @@index([status, featured])
+  @@index([categoryId])
+  @@index([name])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  assetId   String
+  asset     Asset    @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  alt       String   @default("")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([productId, sortOrder])
+}
+
+model ProductVariant {
+  id         String    @id @default(cuid())
+  productId  String
+  product    Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku        String    @unique
+  size       String
+  priceDelta Int       @default(0)
+  stock      Int       @default(0)
+  sortOrder  Int       @default(0)
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  reservations InventoryReservation[]
+
+  @@unique([productId, size])
+  @@index([productId, sortOrder])
+}
+
+// ------------------------------------------------------------------------------------------------
+// 3D models & customisation
+// ------------------------------------------------------------------------------------------------
+
+model ProductModel {
+  id            String      @id @default(cuid())
+  name          String
+  version       Int         @default(1)
+  assetId       String
+  asset         Asset       @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  status        ModelStatus @default(UPLOADED)
+  meshNames     String[]
+  validation    Json?
+  cameraPresets Json
+  notes         String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+
+  configs CustomizationConfig[]
+}
+
+/// Draft customisation settings (1:1 with product). Published via ConfigurationRelease.
+model CustomizationConfig {
+  id        String        @id @default(cuid())
+  productId String        @unique
+  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  modelId   String?
+  model     ProductModel? @relation(fields: [modelId], references: [id], onDelete: SetNull)
+  tools     Json
+  limits    Json
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+/// Immutable published snapshot of a product's full customisation configuration.
+model ConfigurationRelease {
+  id            String   @id @default(cuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  version       Int
+  snapshot      Json
+  publishedAt   DateTime @default(now())
+  publishedById String?
+  publishedBy   User?    @relation(fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@unique([productId, version])
+}
+
+model ProductZone {
+  id             String      @id @default(cuid())
+  productId      String
+  product        Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  key            String
+  label          String
+  meshNames      String[]
+  defaultColorId String?
+  defaultColor   Color?      @relation("ZoneDefaultColor", fields: [defaultColorId], references: [id], onDelete: SetNull)
+  sortOrder      Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  colors         ZoneColor[]
+
+  @@unique([productId, key])
+}
+
+model PlacementRegion {
+  id           String   @id @default(cuid())
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  key          String
+  label        String
+  meshName     String
+  uMin         Float
+  vMin         Float
+  uMax         Float
+  vMax         Float
+  allowedTypes String[]
+  maxElements  Int      @default(3)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([productId, key])
+}
+
+model Logo {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  assetId     String
+  asset       Asset         @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  aspectRatio Float
+  tintable    Boolean       @default(false)
+  status      PublishStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+
+  products ProductLogo[]
+  colors   LogoColor[]
+
+  @@index([status])
+}
+
+model Font {
+  id          String        @id @default(cuid())
+  family      String
+  displayName String
+  weight      Int           @default(400)
+  style       String        @default("normal")
+  licenseNote String?
+  assetId     String
+  asset       Asset         @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  status      PublishStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  deletedAt   DateTime?
+
+  products ProductFont[]
+
+  @@index([status])
+}
+
+model Color {
+  id        String        @id @default(cuid())
+  name      String
+  hex       String        @db.Char(7)
+  status    PublishStatus @default(PUBLISHED)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+
+  products     ProductColor[]
+  zones        ZoneColor[]
+  logos        LogoColor[]
+  defaultZones ProductZone[] @relation("ZoneDefaultColor")
+
+  @@index([status])
+}
+
+// Explicit join tables ----------------------------------------------------------------------------
+
+model ProductLogo {
+  productId String
+  logoId    String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  logo      Logo     @relation(fields: [logoId], references: [id], onDelete: Restrict)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@id([productId, logoId])
+  @@index([logoId])
+}
+
+model ProductFont {
+  productId String
+  fontId    String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  font      Font     @relation(fields: [fontId], references: [id], onDelete: Restrict)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@id([productId, fontId])
+  @@index([fontId])
+}
+
+model ProductColor {
+  productId String
+  colorId   String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color     Color    @relation(fields: [colorId], references: [id], onDelete: Restrict)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@id([productId, colorId])
+  @@index([colorId])
+}
+
+model ZoneColor {
+  zoneId    String
+  colorId   String
+  zone      ProductZone @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  color     Color       @relation(fields: [colorId], references: [id], onDelete: Restrict)
+  sortOrder Int         @default(0)
+
+  @@id([zoneId, colorId])
+  @@index([colorId])
+}
+
+model LogoColor {
+  logoId  String
+  colorId String
+  logo    Logo   @relation(fields: [logoId], references: [id], onDelete: Cascade)
+  color   Color  @relation(fields: [colorId], references: [id], onDelete: Restrict)
+
+  @@id([logoId, colorId])
+  @@index([colorId])
+}
+
+// ------------------------------------------------------------------------------------------------
+// Designs
+// ------------------------------------------------------------------------------------------------
+
+model Design {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  name      String
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  deletedAt DateTime?
+  versions  DesignVersion[]
+
+  @@index([userId, updatedAt])
+}
+
+/// Immutable design document revision.
+model DesignVersion {
+  id            String   @id @default(cuid())
+  designId      String
+  design        Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  version       Int
+  schemaVersion Int
+  configVersion Int
+  document      Json
+  createdAt     DateTime @default(now())
+
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([designId, version])
+}
+
+// ------------------------------------------------------------------------------------------------
+// Commerce. Checkout is open to guests: an order carries the buyer's contact details and is
+// linked to a user only when one happened to be signed in.
+// ------------------------------------------------------------------------------------------------
+
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  items     CartItem[]
+
+  @@index([userId])
+}
+
+model CartItem {
+  id              String         @id @default(cuid())
+  cartId          String
+  cart            Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variantId       String
+  variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  designVersionId String?
+  designVersion   DesignVersion? @relation(fields: [designVersionId], references: [id], onDelete: Restrict)
+  quantity        Int
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([cartId])
+}
+
+model Order {
+  id                String               @id @default(cuid())
+  number            String               @unique
+  userId            String?
+  user              User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName      String
+  email             String
+  phone             String?
+  customerNote      String?
+  status            OrderStatus          @default(PENDING_PAYMENT)
+  currency          String               @db.Char(3)
+  subtotal          Int
+  shipping          Int
+  tax               Int
+  total             Int
+  shippingAddress   Json
+  idempotencyKey    String               @unique
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  items             OrderItem[]
+  payments          Payment[]
+  statusHistory     OrderStatusHistory[]
+  reservations      InventoryReservation[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+/// Immutable snapshot of what was bought.
+model OrderItem {
+  id              String         @id @default(cuid())
+  orderId         String
+  order           Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId       String
+  product         Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variantId       String
+  variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  designVersionId String?
+  designVersion   DesignVersion? @relation(fields: [designVersionId], references: [id], onDelete: Restrict)
+  quantity        Int
+  unitPrice       Int
+  lineTotal       Int
+  productSnapshot Json
+  configSnapshot  Json?
+  designSnapshot  Json?
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  orderId         String
+  order           Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider        String
+  providerRef     String?       @unique
+  amount          Int
+  currency        String        @db.Char(3)
+  status          PaymentStatus @default(PENDING)
+  rawEvent        Json?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([orderId])
+}
+
+model InventoryReservation {
+  id        String            @id @default(cuid())
+  variantId String
+  variant   ProductVariant    @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  orderId   String?
+  order     Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  quantity  Int
+  status    ReservationStatus @default(ACTIVE)
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+
+  @@index([variantId, status])
+}
+
+model OrderStatusHistory {
+  id          String      @id @default(cuid())
+  orderId     String
+  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  note        String?
+  changedById String?
+  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime    @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}

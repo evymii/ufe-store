@@ -1,0 +1,18 @@
+node_modules
+.next
+dist
+coverage
+.env
+.env.local
+*.log
+.DS_Store
+apps/bd/storage/
+test-results
+playwright-report
+*.tsbuildinfo
+.dev-port
+# Raw third-party garment downloads (large, licensed). The app serves prepared copies via the
+# API asset store; prepare with `pnpm --filter @ums/backend prepare:model`.
+apps/fd/public/hoodie/
+apps/fd/public/longsleeve/
+apps/fd/public/tshirt/

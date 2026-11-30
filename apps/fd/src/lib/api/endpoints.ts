@@ -1,0 +1,219 @@
+import type {
+  AdminLoginInput,
+  AdminOrderDto,
+  AdminOrderSummaryDto,
+  CartLineInput,
+  CheckoutInput,
+  OrderDto,
+  OrderStatus,
+  QuoteDto,
+  AdminCustomizationDto,
+  AdminProductDto,
+  AuditLogDto,
+  CategoryDto,
+  CategoryInput,
+  ColorDto,
+  ColorInput,
+  CustomizationInput,
+  DashboardStatsDto,
+  DesignDocument,
+  DesignDto,
+  DesignSummaryDto,
+  FontDto,
+  FontUpdateInput,
+  LoginInput,
+  LogoDto,
+  LogoUpdateInput,
+  ModelUpdateInput,
+  ProductConfiguration,
+  ProductDetailDto,
+  ProductInput,
+  ProductModelDto,
+  ProductSummaryDto,
+  PublishCheck,
+  PublishStatus,
+  RegionDto,
+  RegionInput,
+  RegisterInput,
+  UserDto,
+  VariantDto,
+  VariantInput,
+  ZoneDto,
+  ZoneInput,
+} from "@ums/shared";
+import { api } from "./client";
+
+/** Typed API surface. Query keys live next to the calls that use them. */
+
+export const authApi = {
+  me: () => api.get<UserDto | null>("/auth/me"),
+  login: (input: LoginInput) => api.post<UserDto>("/auth/login", input),
+  register: (input: RegisterInput) => api.post<UserDto>("/auth/register", input),
+  adminLogin: (input: AdminLoginInput) => api.post<UserDto>("/auth/admin/login", input),
+  logout: () => api.post<void>("/auth/logout"),
+};
+
+/** Guest checkout — no account required. */
+export const ordersApi = {
+  quote: (items: CartLineInput[]) => api.post<QuoteDto>("/cart/quote", { items }),
+  checkout: (input: CheckoutInput) => api.post<OrderDto>("/orders", input),
+  lookup: (number: string, email: string) =>
+    api.get<OrderDto>(`/orders/${encodeURIComponent(number)}`, { email }),
+};
+
+export interface ProductListParams {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+  category?: string;
+  featured?: boolean;
+  sort?: "newest" | "price-asc" | "price-desc" | "name";
+}
+
+export const storeApi = {
+  categories: () => api.get<CategoryDto[]>("/categories"),
+  products: (params: ProductListParams = {}) =>
+    api.page<ProductSummaryDto>("/products", {
+      ...params,
+      featured: params.featured === undefined ? undefined : String(params.featured),
+    }),
+  product: (slug: string) => api.get<ProductDetailDto>(`/products/${encodeURIComponent(slug)}`),
+  configuration: (idOrSlug: string, version?: number) =>
+    api.get<ProductConfiguration>(`/products/${encodeURIComponent(idOrSlug)}/configuration`, {
+      version,
+    }),
+};
+
+export const designsApi = {
+  list: () => api.get<DesignSummaryDto[]>("/designs"),
+  get: (id: string) => api.get<DesignDto>(`/designs/${id}`),
+  create: (name: string, document: DesignDocument) =>
+    api.post<DesignDto>("/designs", { name, document }),
+  update: (id: string, name: string, document: DesignDocument) =>
+    api.put<DesignDto>(`/designs/${id}`, { name, document }),
+  remove: (id: string) => api.delete(`/designs/${id}`),
+};
+
+export type AdminCategory = CategoryDto & { productCount: number };
+export type AdminColor = ColorDto & { usage: { products: number; zones: number; logos: number } };
+export interface AdminCustomer {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
+  designCount: number;
+  orderCount: number;
+}
+
+const form = (
+  fields: Record<string, string | boolean | number | undefined | null>,
+  file?: File,
+) => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields))
+    if (v !== undefined && v !== null && v !== "") fd.append(k, String(v));
+  if (file) fd.append("file", file);
+  return fd;
+};
+
+export const adminApi = {
+  dashboard: () => api.get<DashboardStatsDto>("/admin/dashboard"),
+  orders: (params: { page?: number; status?: OrderStatus; q?: string } = {}) =>
+    api.page<AdminOrderSummaryDto>("/admin/orders", { pageSize: 25, ...params }),
+  order: (id: string) => api.get<AdminOrderDto>(`/admin/orders/${id}`),
+  setOrderStatus: (id: string, status: OrderStatus, note?: string) =>
+    api.post<AdminOrderDto>(`/admin/orders/${id}/status`, { status, note }),
+  auditLogs: (page = 1) => api.page<AuditLogDto>("/admin/audit-logs", { page, pageSize: 30 }),
+  customers: (page = 1, q?: string) =>
+    api.page<AdminCustomer>("/admin/customers", { page, pageSize: 30, q }),
+
+  categories: () => api.get<AdminCategory[]>("/admin/categories"),
+  createCategory: (input: CategoryInput) => api.post<CategoryDto>("/admin/categories", input),
+  updateCategory: (id: string, input: Partial<CategoryInput>) =>
+    api.patch<CategoryDto>(`/admin/categories/${id}`, input),
+  deleteCategory: (id: string) => api.delete(`/admin/categories/${id}`),
+
+  colors: () => api.get<AdminColor[]>("/admin/colors"),
+  createColor: (input: ColorInput) => api.post<ColorDto>("/admin/colors", input),
+  updateColor: (id: string, input: Partial<ColorInput>) =>
+    api.patch<ColorDto>(`/admin/colors/${id}`, input),
+  deleteColor: (id: string) => api.delete(`/admin/colors/${id}`),
+
+  logos: () => api.get<LogoDto[]>("/admin/logos"),
+  createLogo: (file: File, meta: { name: string; description?: string; tintable: boolean }) =>
+    api.post<LogoDto>("/admin/logos", form(meta, file)),
+  replaceLogoFile: (id: string, file: File) =>
+    api.put<LogoDto>(`/admin/logos/${id}/file`, form({}, file)),
+  updateLogo: (id: string, input: LogoUpdateInput) =>
+    api.patch<LogoDto>(`/admin/logos/${id}`, input),
+  deleteLogo: (id: string) => api.delete(`/admin/logos/${id}`),
+
+  fonts: () => api.get<FontDto[]>("/admin/fonts"),
+  createFont: (
+    file: File,
+    meta: {
+      family: string;
+      displayName: string;
+      weight: number;
+      style: string;
+      licenseNote?: string;
+    },
+  ) => api.post<FontDto>("/admin/fonts", form(meta, file)),
+  replaceFontFile: (id: string, file: File) =>
+    api.put<FontDto>(`/admin/fonts/${id}/file`, form({}, file)),
+  updateFont: (id: string, input: FontUpdateInput) =>
+    api.patch<FontDto>(`/admin/fonts/${id}`, input),
+  deleteFont: (id: string) => api.delete(`/admin/fonts/${id}`),
+
+  models: () => api.get<ProductModelDto[]>("/admin/models"),
+  model: (id: string) => api.get<ProductModelDto>(`/admin/models/${id}`),
+  createModel: (file: File, name: string) =>
+    api.post<ProductModelDto>("/admin/models", form({ name }, file)),
+  replaceModelFile: (id: string, file: File) =>
+    api.put<ProductModelDto>(`/admin/models/${id}/file`, form({}, file)),
+  revalidateModel: (id: string) => api.post<ProductModelDto>(`/admin/models/${id}/validate`),
+  updateModel: (id: string, input: ModelUpdateInput) =>
+    api.patch<ProductModelDto>(`/admin/models/${id}`, input),
+  deleteModel: (id: string) => api.delete(`/admin/models/${id}`),
+
+  products: (params: { page?: number; q?: string; status?: PublishStatus } = {}) =>
+    api.page<AdminProductDto>("/admin/products", { pageSize: 50, ...params }),
+  product: (id: string) => api.get<AdminProductDto>(`/admin/products/${id}`),
+  createProduct: (input: ProductInput) => api.post<AdminProductDto>("/admin/products", input),
+  updateProduct: (id: string, input: Partial<ProductInput>) =>
+    api.patch<AdminProductDto>(`/admin/products/${id}`, input),
+  setProductStatus: (id: string, status: PublishStatus) =>
+    api.patch<AdminProductDto>(`/admin/products/${id}/status`, { status }),
+  deleteProduct: (id: string) => api.delete(`/admin/products/${id}`),
+  createVariant: (id: string, input: VariantInput) =>
+    api.post<VariantDto>(`/admin/products/${id}/variants`, input),
+  updateVariant: (id: string, variantId: string, input: Partial<VariantInput>) =>
+    api.patch<VariantDto>(`/admin/products/${id}/variants/${variantId}`, input),
+  deleteVariant: (id: string, variantId: string) =>
+    api.delete(`/admin/products/${id}/variants/${variantId}`),
+  addImage: (id: string, file: File, alt: string) =>
+    api.post(`/admin/products/${id}/images`, form({ alt }, file)),
+  deleteImage: (id: string, imageId: string) =>
+    api.delete(`/admin/products/${id}/images/${imageId}`),
+
+  customization: (productId: string) =>
+    api.get<AdminCustomizationDto>(`/admin/customization/${productId}`),
+  updateCustomization: (productId: string, input: CustomizationInput) =>
+    api.put<AdminCustomizationDto>(`/admin/customization/${productId}`, input),
+  checkCustomization: (productId: string) =>
+    api.get<PublishCheck & { upToDate: boolean }>(`/admin/customization/${productId}/check`),
+  publishCustomization: (productId: string) =>
+    api.post<ProductConfiguration>(`/admin/customization/${productId}/publish`),
+  createZone: (productId: string, input: ZoneInput) =>
+    api.post<ZoneDto>(`/admin/products/${productId}/zones`, input),
+  updateZone: (productId: string, zoneId: string, input: ZoneInput) =>
+    api.put<ZoneDto>(`/admin/products/${productId}/zones/${zoneId}`, input),
+  deleteZone: (productId: string, zoneId: string) =>
+    api.delete(`/admin/products/${productId}/zones/${zoneId}`),
+  createRegion: (productId: string, input: RegionInput) =>
+    api.post<RegionDto>(`/admin/products/${productId}/regions`, input),
+  updateRegion: (productId: string, regionId: string, input: RegionInput) =>
+    api.put<RegionDto>(`/admin/products/${productId}/regions/${regionId}`, input),
+  deleteRegion: (productId: string, regionId: string) =>
+    api.delete(`/admin/products/${productId}/regions/${regionId}`),
+};
