@@ -104,7 +104,7 @@ function CartRow({ line, quoteLine }: { line: CartLine; quoteLine?: QuoteDto["li
   const unit = quoteLine?.unitPrice ?? line.unitPrice;
   return (
     <li className="flex gap-4 p-4">
-      <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#efeeea]">
+      <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-canvas">
         {line.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={line.imageUrl} alt="" className="size-full object-cover" />

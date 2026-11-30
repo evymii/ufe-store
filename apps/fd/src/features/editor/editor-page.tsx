@@ -219,7 +219,7 @@ function EditorSkeleton() {
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-40 w-full" />
         </div>
-        <div className="grid flex-1 place-items-center bg-[#f3f2ef] text-sm text-neutral-500">
+        <div className="grid flex-1 place-items-center bg-canvas text-sm text-neutral-500">
           Loading product configuration…
         </div>
       </div>
@@ -346,7 +346,7 @@ function EditorWorkspace({
         )}
 
         {/* Viewport */}
-        <main className="relative min-h-[50dvh] min-w-0 flex-1 bg-[#f3f2ef] md:min-h-0">
+        <main className="relative min-h-[50dvh] min-w-0 flex-1 bg-canvas md:min-h-0">
           <EditorViewport config={config} />
           <CameraBar />
           <div className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-white/80 px-3 py-1 text-[11px] text-neutral-500 backdrop-blur">

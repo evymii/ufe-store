@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Canvas } from "@react-three/fiber";
+import { Canvas3D } from "@/components/three/canvas-3d";
 import {
   CameraControls,
   ContactShadows,
@@ -103,7 +103,7 @@ export function EditorViewport({ config }: { config: ProductConfiguration }) {
     <div
       className={`relative h-full w-full ${placing ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing"}`}
     >
-      <Canvas
+      <Canvas3D
         key={canvasKey}
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 2]}
@@ -125,7 +125,6 @@ export function EditorViewport({ config }: { config: ProductConfiguration }) {
         style={{ touchAction: "none" }}
         data-testid="editor-canvas"
       >
-        <color attach="background" args={["#f3f2ef"]} />
         <ambientLight intensity={0.35} />
         <directionalLight
           position={[2, 3, 2]}
@@ -165,7 +164,7 @@ export function EditorViewport({ config }: { config: ProductConfiguration }) {
           />
         </Suspense>
         <CameraRig config={config} />
-      </Canvas>
+      </Canvas3D>
       <LoadingOverlay />
       {contextLost && (
         <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-sm text-neutral-600">

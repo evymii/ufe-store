@@ -3,28 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { LayoutDashboard, LogOut, Menu, PackageSearch, ShoppingBag, User } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
-import { storeApi } from "@/lib/api/endpoints";
 import { isAdmin, useLogout, useSession } from "@/hooks/use-session";
 import { useCartCount } from "@/features/cart/cart-store";
-
-/** Header nav = "Shop all" + published categories (admin-managed, never hardcoded). */
-function useNav() {
-  const categories = useQuery({ queryKey: ["categories"], queryFn: storeApi.categories });
-  return [
-    { key: "all", href: routes.shop(), label: "Shop all" },
-    ...(categories.data ?? []).slice(0, 4).map((c) => ({
-      key: c.slug,
-      href: routes.shop({ category: c.slug }),
-      label: c.name,
-    })),
-  ];
-}
+import type { NavLink } from "./store-nav";
 
 function Brand() {
   return (
@@ -37,14 +23,13 @@ function Brand() {
   );
 }
 
-export function SiteHeader() {
+export function SiteHeader({ nav }: { nav: NavLink[] }) {
   const { data: user, isLoading } = useSession();
   const logout = useLogout();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
   const cartCount = useCartCount();
-  const nav = useNav();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const activeKey = pathname === "/shop" ? (params.get("category") ?? "all") : null;
@@ -244,8 +229,8 @@ const FOOTER_COLUMNS = [
   },
 ];
 
-export function SiteFooter() {
-  const columns = [{ title: "Shop", links: useNav() }, ...FOOTER_COLUMNS];
+export function SiteFooter({ nav }: { nav: NavLink[] }) {
+  const columns = [{ title: "Shop", links: nav }, ...FOOTER_COLUMNS];
   return (
     <footer className="mt-auto border-t border-neutral-200 bg-neutral-50">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">

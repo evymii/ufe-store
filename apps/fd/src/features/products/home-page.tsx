@@ -150,7 +150,7 @@ function Hero({ products, loading }: { products: ProductSummaryDto[]; loading: b
   const studioColor = cfg && colorId !== defaultGarmentColorId(cfg) ? colorId : null;
 
   return (
-    <section className="relative overflow-hidden bg-[#f3f2ef]">
+    <section className="relative overflow-hidden bg-canvas">
       <div className="mx-auto grid max-w-7xl items-center gap-4 px-4 pt-10 pb-10 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:gap-8 lg:pt-14 lg:pb-14">
         <div className="space-y-7 py-4">
           <p
@@ -321,7 +321,7 @@ function Categories() {
               "group relative flex h-40 flex-col justify-between overflow-hidden rounded-2xl p-6 transition",
               i === 0
                 ? "bg-neutral-900 text-white hover:bg-neutral-800"
-                : "bg-[#efeeea] text-neutral-900 hover:bg-[#e7e5df]",
+                : "bg-canvas text-neutral-900 hover:bg-muted",
             )}
           >
             <div className="flex items-start justify-between gap-4">

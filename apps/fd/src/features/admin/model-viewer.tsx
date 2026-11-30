@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
-import { Canvas, type ThreeEvent } from "@react-three/fiber";
+import { type ThreeEvent } from "@react-three/fiber";
+import { Canvas3D } from "@/components/three/canvas-3d";
 import { Bounds, Environment, Lightformer, OrbitControls, useGLTF } from "@react-three/drei";
 
 export interface RegionOverlay {
@@ -137,13 +138,13 @@ function Model({
 export function ModelViewer(props: Props) {
   const [hovered, setHovered] = useState<string | null>(null);
   return (
-    <div className="relative size-full min-h-72 overflow-hidden rounded-xl bg-[#efeeea]">
+    <div className="relative size-full min-h-72 overflow-hidden rounded-xl bg-canvas">
       {props.showLabels && hovered && (
         <span className="pointer-events-none absolute top-3 left-3 z-10 rounded bg-neutral-900 px-2 py-0.5 text-xs text-white">
           {hovered}
         </span>
       )}
-      <Canvas dpr={[1, 2]} camera={{ position: [0, 0.5, 2], fov: 35 }}>
+      <Canvas3D dpr={[1, 2]} camera={{ position: [0, 0.5, 2], fov: 35 }}>
         <ambientLight intensity={0.5} />
         <directionalLight position={[2, 3, 2]} intensity={1.4} />
         <Environment resolution={128} frames={1}>
@@ -154,7 +155,7 @@ export function ModelViewer(props: Props) {
           <Model {...props} hovered={hovered} setHovered={setHovered} />
         </Suspense>
         <OrbitControls makeDefault enablePan={false} />
-      </Canvas>
+      </Canvas3D>
     </div>
   );
 }

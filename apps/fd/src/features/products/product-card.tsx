@@ -6,7 +6,7 @@ import { formatMoney, type ProductSummaryDto } from "@ums/shared";
 export function ProductCard({ product }: { product: ProductSummaryDto }) {
   return (
     <Link href={`/products/${product.slug}`} className="group block">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[#efeeea]">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-canvas">
         {product.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img

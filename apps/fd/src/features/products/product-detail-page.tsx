@@ -19,7 +19,7 @@ const ProductPreview3D = dynamic(
   () => import("./product-preview-3d").then((m) => m.ProductPreview3D),
   {
     ssr: false,
-    loading: () => <div className="size-full animate-pulse bg-[#efeeea]" />,
+    loading: () => <div className="size-full animate-pulse bg-canvas" />,
   },
 );
 
@@ -68,7 +68,7 @@ export function ProductDetailPage({ slug }: { slug: string }) {
   return (
     <div className="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.15fr_1fr]">
       <div className="space-y-3">
-        <div className="relative aspect-square overflow-hidden rounded-3xl bg-[#efeeea]">
+        <div className="relative aspect-square overflow-hidden rounded-3xl bg-canvas">
           {show3D ? (
             config.data ? (
               <ProductPreview3D config={config.data} autoRotate={false} />

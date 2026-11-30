@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { Canvas } from "@react-three/fiber";
+import { Canvas3D } from "@/components/three/canvas-3d";
 import {
   ContactShadows,
   Environment,
@@ -68,7 +68,7 @@ export function ProductPreview3D({
 }) {
   const front = config.model.cameraPresets.front;
   return (
-    <Canvas
+    <Canvas3D
       dpr={[1, 1.75]}
       camera={{ position: front.position, fov: 30 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
@@ -111,6 +111,6 @@ export function ProductPreview3D({
         minPolarAngle={Math.PI * 0.35}
         maxPolarAngle={Math.PI * 0.6}
       />
-    </Canvas>
+    </Canvas3D>
   );
 }
