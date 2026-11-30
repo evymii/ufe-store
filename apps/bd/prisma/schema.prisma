@@ -159,7 +159,7 @@ model Product {
   slug         String        @unique
   description  String        @default("")
   basePrice    Int
-  currency     String        @default("USD") @db.Char(3)
+  currency     String        @default("MNT") @db.Char(3)
   featured     Boolean       @default(false)
   status       PublishStatus @default(DRAFT)
   createdAt    DateTime      @default(now())

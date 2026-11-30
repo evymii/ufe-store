@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ELEMENT_TYPES, ORDER_STATUSES, PUBLISH_STATUSES } from "./enums";
+import { DEFAULT_CURRENCY } from "./money";
 import {
   cameraPresetsSchema,
   customizationLimitsSchema,
@@ -97,8 +98,8 @@ export const productInputSchema = z.object({
   slug: slugSchema,
   description: z.string().trim().max(5000).default(""),
   categoryId: z.string().min(1),
-  basePrice: z.number().int().min(0).max(10_000_000),
-  currency: z.string().length(3).toUpperCase().default("USD"),
+  basePrice: z.number().int().min(0).max(1_000_000_000),
+  currency: z.string().length(3).toUpperCase().default(DEFAULT_CURRENCY),
   featured: z.boolean().default(false),
 });
 export type ProductInput = z.infer<typeof productInputSchema>;
@@ -113,7 +114,7 @@ export const variantInputSchema = z.object({
     .regex(/^[A-Z0-9-]+$/, "SKU may contain A–Z, 0–9 and dashes")
     .max(40),
   size: z.string().trim().min(1).max(20),
-  priceDelta: z.number().int().min(-1_000_000).max(1_000_000).default(0),
+  priceDelta: z.number().int().min(-100_000_000).max(100_000_000).default(0),
   stock: z.number().int().min(0).max(1_000_000),
   sortOrder: z.number().int().default(0),
   active: z.boolean().default(true),

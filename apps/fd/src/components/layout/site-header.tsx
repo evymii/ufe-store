@@ -10,18 +10,9 @@ import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { isAdmin, useLogout, useSession } from "@/hooks/use-session";
 import { useCartCount } from "@/features/cart/cart-store";
+import { t } from "@/i18n";
+import { Logo } from "./logo";
 import type { NavLink } from "./store-nav";
-
-function Brand() {
-  return (
-    <span className="flex items-center gap-2 font-semibold tracking-tight">
-      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-900 text-[11px] font-bold text-white">
-        NU
-      </span>
-      <span className="hidden sm:inline">Northbridge Store</span>
-    </span>
-  );
-}
 
 export function SiteHeader({ nav }: { nav: NavLink[] }) {
   const { data: user, isLoading } = useSession();
@@ -38,8 +29,8 @@ export function SiteHeader({ nav }: { nav: NavLink[] }) {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-200/70 bg-white/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-        <Link href={routes.home()} aria-label="Northbridge Store home">
-          <Brand />
+        <Link href={routes.home()} aria-label={t.brand.home}>
+          <Logo />
         </Link>
 
         <nav
@@ -124,7 +115,7 @@ export function SiteHeader({ nav }: { nav: NavLink[] }) {
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent side="right" className="w-[85vw] max-w-sm p-0">
           <SheetTitle className="border-b border-neutral-200 px-5 py-4">
-            <Brand />
+            <Logo />
           </SheetTitle>
           <nav aria-label="Mobile" className="flex flex-col px-2">
             {nav.map((n) => (
@@ -235,7 +226,7 @@ export function SiteFooter({ nav }: { nav: NavLink[] }) {
     <footer className="mt-auto border-t border-neutral-200 bg-neutral-50">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div className="max-w-xs space-y-3">
-          <Brand />
+          <Logo />
           <p className="text-sm text-neutral-500">
             Official licensed merchandise. Every design uses only university-approved marks,
             typefaces and colours.
@@ -260,7 +251,7 @@ export function SiteFooter({ nav }: { nav: NavLink[] }) {
       </div>
       <div className="border-t border-neutral-200">
         <p className="mx-auto max-w-7xl px-4 py-6 text-xs text-neutral-400 sm:px-6">
-          © {new Date().getFullYear()} Northbridge University. All rights reserved.
+          © {new Date().getFullYear()} {t.brand.name}
         </p>
       </div>
     </footer>
@@ -272,7 +263,7 @@ export function SiteHeaderFallback() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-200/70 bg-white/85 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6">
-        <Brand />
+        <Logo />
       </div>
     </header>
   );

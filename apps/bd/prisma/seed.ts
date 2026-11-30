@@ -10,7 +10,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Prisma } from "@prisma/client";
-import { DEFAULT_LIMITS, DEFAULT_TOOLS, type ProductConfiguration } from "@ums/shared";
+import {
+  DEFAULT_CURRENCY,
+  DEFAULT_LIMITS,
+  DEFAULT_TOOLS,
+  type ProductConfiguration,
+} from "@ums/shared";
 import { prisma } from "../src/config/prisma";
 import { storeAsset } from "../src/modules/assets/asset.service";
 import { hashPassword } from "../src/modules/auth/auth.service";
@@ -199,8 +204,8 @@ async function main() {
         slug,
         description:
           "A 400 gsm brushed-fleece pullover hoodie with a lined hood, kangaroo pocket and ribbed cuffs. Design it yourself in 3D with official Northbridge marks and your own lettering.",
-        basePrice: 5900,
-        currency: "USD",
+        basePrice: 16_000_000,
+        currency: DEFAULT_CURRENCY,
         featured: true,
         status: "PUBLISHED",
         categoryId: categories["hoodies"]!.id,
@@ -210,7 +215,7 @@ async function main() {
             sku: `NB-HOOD-${size}`,
             size,
             stock: size === "XS" ? 0 : 40,
-            priceDelta: size === "XXL" ? 400 : 0,
+            priceDelta: size === "XXL" ? 1_000_000 : 0,
             sortOrder: i,
           })),
         },

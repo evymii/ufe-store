@@ -45,3 +45,10 @@ test("landing: categories link to the filtered shop; order tracking opens the lo
   await page.getByRole("button", { name: "Track order" }).click();
   await expect(page).toHaveURL(/\/orders\/NB-TEST0000$/);
 });
+
+test("store is Mongolian and branded UFE Store", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("lang", "mn");
+  await expect(page).toHaveTitle(/UFE Store/);
+  await expect(page.getByRole("link", { name: "UFE Store нүүр хуудас" })).toBeVisible();
+});

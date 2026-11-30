@@ -3,6 +3,7 @@
 import { Component, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
 import { Box } from "lucide-react";
+import { t } from "@/i18n";
 
 export type Unavailable = "unsupported" | "error";
 
@@ -48,12 +49,6 @@ class SceneErrorBoundary extends Component<
   }
 }
 
-const MESSAGES: Record<Unavailable, string> = {
-  unsupported:
-    "3D graphics are turned off in this browser. Turn on hardware acceleration or try another browser to see the 3D view.",
-  error: "The 3D view couldn’t load. Refresh the page to try again.",
-};
-
 export function ThreeDUnavailable({ reason }: { reason: Unavailable }) {
   return (
     <div
@@ -61,7 +56,7 @@ export function ThreeDUnavailable({ reason }: { reason: Unavailable }) {
       className="flex size-full flex-col items-center justify-center gap-3 bg-canvas p-6 text-center"
     >
       <Box className="size-8 text-fg-tertiary" aria-hidden />
-      <p className="type-body-s max-w-xs text-fg-secondary">{MESSAGES[reason]}</p>
+      <p className="type-body-s max-w-xs text-fg-secondary">{t.three[reason]}</p>
     </div>
   );
 }

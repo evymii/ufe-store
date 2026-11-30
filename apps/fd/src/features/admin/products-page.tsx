@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
-import { formatMoney, type ProductInput, type PublishStatus } from "@ums/shared";
+import { DEFAULT_CURRENCY, formatMoney, type ProductInput, type PublishStatus } from "@ums/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -259,7 +259,7 @@ export function NewProductPage() {
             description: "",
             categoryId: "",
             basePrice: 0,
-            currency: "USD",
+            currency: DEFAULT_CURRENCY,
             featured: false,
           }}
           onSubmit={(v) => create.mutate(v)}

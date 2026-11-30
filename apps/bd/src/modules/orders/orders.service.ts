@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import type { Request } from "express";
 import { Prisma } from "@prisma/client";
 import {
+  DEFAULT_CURRENCY,
   designDocumentSchema,
   ORDER_TRANSITIONS,
   RESTOCKABLE_ORDER_STATUSES,
@@ -107,7 +108,7 @@ async function priceLines(db: Db, items: CartLineInput[]): Promise<PricedLine[]>
       customized: item.design !== undefined && item.design !== null,
       problem,
       available: Math.min(available, 99),
-      currency: product?.currency ?? "USD",
+      currency: product?.currency ?? DEFAULT_CURRENCY,
       design,
       designName: item.designName?.trim() || null,
       configSnapshot,
@@ -143,7 +144,7 @@ function totals(lines: PricedLine[]) {
   const shipping = lines.length ? env.SHIPPING_FLAT_FEE : 0;
   const tax = 0;
   return {
-    currency: lines[0]?.currency ?? "USD",
+    currency: lines[0]?.currency ?? DEFAULT_CURRENCY,
     subtotal,
     shipping,
     tax,
@@ -561,5 +562,11 @@ export async function orderStats() {
       where: { status: { in: ["PAID", "IN_REVIEW", "IN_PRODUCTION", "SHIPPED", "DELIVERED"] } },
     }),
   ]);
-  return { total, awaitingPayment, open, revenue: revenue._sum.total ?? 0, currency: "USD" };
+  return {
+    total,
+    awaitingPayment,
+    open,
+    revenue: revenue._sum.total ?? 0,
+    currency: DEFAULT_CURRENCY,
+  };
 }
