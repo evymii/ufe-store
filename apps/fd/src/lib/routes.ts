@@ -15,6 +15,9 @@ export const routes = {
   /** Opens the design studio; `color` pre-selects a garment colour for a fresh design. */
   editor: (slug: string, opts: { color?: string } = {}) =>
     `/editor/${encodeURIComponent(slug)}${opts.color ? `?color=${encodeURIComponent(opts.color)}` : ""}`,
+  /** Home sections that act as destinations (nav "Загвар бүтээх", footer "Захиалга шалгах"). */
+  studio: () => "/#studio",
+  trackOrder: () => "/#track-order",
   cart: () => "/cart",
   checkout: () => "/checkout",
   order: (number: string) => `/orders/${encodeURIComponent(number.trim().toUpperCase())}`,

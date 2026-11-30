@@ -8,18 +8,19 @@ import { cn } from "cn";
  * sm/xs are compact sizes for dense tool UI (editor, admin).
  */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-full border bg-clip-padding whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/40 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-brand text-fg-inverse hover:bg-brand-hover",
+        default: "border-transparent bg-brand text-fg-inverse hover:bg-brand-hover",
         outline:
           "border-line-strong bg-surface text-fg hover:bg-canvas aria-expanded:bg-canvas aria-pressed:border-fg",
-        secondary: "bg-brand-tint text-fg hover:bg-brand-tint/70",
-        ghost: "text-fg hover:bg-canvas aria-expanded:bg-canvas",
-        inverse: "bg-surface text-fg hover:bg-brand-tint",
-        destructive: "bg-danger/10 text-danger hover:bg-danger/20 focus-visible:ring-danger/20",
-        link: "text-fg-brand underline-offset-4 hover:underline",
+        secondary: "border-transparent bg-brand-tint text-fg hover:bg-brand-tint/70",
+        ghost: "border-transparent text-fg hover:bg-canvas aria-expanded:bg-canvas",
+        inverse: "border-transparent bg-surface text-fg hover:bg-brand-tint",
+        destructive:
+          "border-transparent bg-danger/10 text-danger hover:bg-danger/20 focus-visible:ring-danger/20",
+        link: "border-transparent text-fg-brand underline-offset-4 hover:underline",
       },
       size: {
         default: "type-label-m h-10 gap-2 px-4",

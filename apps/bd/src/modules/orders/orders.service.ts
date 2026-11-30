@@ -4,6 +4,7 @@ import { Prisma } from "@prisma/client";
 import {
   DEFAULT_CURRENCY,
   designDocumentSchema,
+  phoneDigits,
   ORDER_TRANSITIONS,
   RESTOCKABLE_ORDER_STATUSES,
   validateDesignAgainstConfig,
@@ -11,6 +12,7 @@ import {
   type AdminOrderListQuery,
   type AdminOrderSummaryDto,
   type CartLineInput,
+  type OrderLookup,
   type CheckoutInput,
   type DesignDocument,
   type OrderDesignSummary,
@@ -186,7 +188,7 @@ type OrderRow = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
 // No 0/O/1/I so numbers can be read out over the phone.
 const NUMBER_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const newOrderNumber = () =>
-  "NB-" + Array.from({ length: 8 }, () => NUMBER_ALPHABET[randomInt(32)]).join("");
+  "UFE-" + Array.from({ length: 8 }, () => NUMBER_ALPHABET[randomInt(32)]).join("");
 
 export async function checkout(req: Request, input: CheckoutInput): Promise<OrderDto> {
   const existing = await prisma.order.findUnique({
@@ -301,13 +303,24 @@ export async function checkout(req: Request, input: CheckoutInput): Promise<Orde
   }
 }
 
-/** Guest order lookup: the order number alone is not enough, the email must match too. */
-export async function lookup(number: string, email: string): Promise<OrderDto> {
+/**
+ * Guest order lookup: the order number alone is not enough, the email or the phone number given
+ * at checkout must match too. Both mismatches answer 404 so numbers can't be probed.
+ */
+export async function lookup(number: string, proof: OrderLookup): Promise<OrderDto> {
   const row = await prisma.order.findFirst({
-    where: { number: number.toUpperCase(), email },
+    where: { number: number.toUpperCase() },
     include: orderInclude,
   });
-  if (!row) throw AppError.notFound("Order");
+  const owns =
+    !!row &&
+    (proof.email
+      ? row.email === proof.email
+      : !!proof.phone &&
+        !!row.phone &&
+        phoneDigits(row.phone).length > 0 &&
+        phoneDigits(row.phone) === phoneDigits(proof.phone));
+  if (!owns) throw AppError.notFound("Order");
   return toOrderDto(row);
 }
 

@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Canvas3D } from "@/components/three/canvas-3d";
 import {
+  Bounds,
   ContactShadows,
   Environment,
   Lightformer,
@@ -61,10 +62,13 @@ export function ProductPreview3D({
   config,
   zoneColors,
   autoRotate = true,
+  controls = true,
 }: {
   config: ProductConfiguration;
   zoneColors?: Record<string, string>;
   autoRotate?: boolean;
+  /** False for display-only stages (e.g. scroll-driven): no drag, page scroll passes through. */
+  controls?: boolean;
 }) {
   const front = config.model.cameraPresets.front;
   return (
@@ -72,7 +76,7 @@ export function ProductPreview3D({
       dpr={[1, 1.75]}
       camera={{ position: front.position, fov: 30 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
-      style={{ touchAction: "pan-y" }}
+      style={{ touchAction: "pan-y", pointerEvents: controls ? "auto" : "none" }}
     >
       <ambientLight intensity={0.4} />
       <directionalLight position={[2, 3, 2]} intensity={1.5} />
@@ -92,7 +96,14 @@ export function ProductPreview3D({
         />
       </Environment>
       <Suspense fallback={null}>
-        <Model config={config} zoneColors={zoneColors} />
+        {controls ? (
+          <Model config={config} zoneColors={zoneColors} />
+        ) : (
+          // Display-only stages vary in aspect ratio, so frame the whole garment to fit.
+          <Bounds fit clip margin={1.15}>
+            <Model config={config} zoneColors={zoneColors} />
+          </Bounds>
+        )}
         <ContactShadows
           position={[0, -0.08, 0]}
           opacity={0.3}
@@ -103,6 +114,7 @@ export function ProductPreview3D({
         />
       </Suspense>
       <OrbitControls
+        enabled={controls}
         target={front.target}
         enablePan={false}
         enableZoom={false}

@@ -260,9 +260,22 @@ export const checkoutInputSchema = quoteInputSchema.extend({
 });
 export type CheckoutInput = z.infer<typeof checkoutInputSchema>;
 
-export const orderLookupSchema = z.object({
-  email: z.string().trim().toLowerCase().email(),
-});
+/** Guest lookup proves ownership with the order's email or its phone number (one of them). */
+export const orderLookupSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email().optional(),
+    phone: z
+      .string()
+      .trim()
+      .max(30)
+      .regex(/^[+\d\s().-]+$/)
+      .optional(),
+  })
+  .refine((v) => !!v.email !== !!v.phone, { message: "Provide an email or a phone number" });
+export type OrderLookup = z.infer<typeof orderLookupSchema>;
+
+/** Phone numbers are compared by digits only ("9900 0000" = "99000000"). */
+export const phoneDigits = (phone: string) => phone.replace(/\D/g, "");
 
 export const adminOrderListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

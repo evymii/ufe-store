@@ -122,7 +122,7 @@ export function OrderConfirmationPage({ number }: { number: string }) {
 function Lookup({ number, onFound }: { number: string; onFound: (o: OrderDto) => void }) {
   const [email, setEmail] = useState("");
   const find = useMutation({
-    mutationFn: () => ordersApi.lookup(number, email.trim()),
+    mutationFn: () => ordersApi.lookup(number, { email: email.trim() }),
     onSuccess: onFound,
   });
   return (

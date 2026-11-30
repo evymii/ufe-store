@@ -104,7 +104,7 @@ test("guest checkout without an account, fulfilled by an admin", async ({ page, 
   await page.getByLabel("Postal code").fill("12345");
   await page.getByLabel("Country").fill("United States");
   await page.getByRole("button", { name: /Place order/ }).click();
-  await page.waitForURL(/\/orders\/NB-/);
+  await page.waitForURL(/\/orders\/UFE-/);
   await expect(page.getByText("Thank you — your order is in")).toBeVisible();
   const number = page.url().split("/orders/")[1]!;
 

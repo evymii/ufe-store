@@ -21,6 +21,11 @@ export interface CategoryDto {
   status: PublishStatus;
 }
 
+/** Public category with the number of published products in it (storefront collections). */
+export interface StoreCategoryDto extends CategoryDto {
+  productCount: number;
+}
+
 export interface ColorDto {
   id: string;
   name: string;

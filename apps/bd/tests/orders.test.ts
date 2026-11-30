@@ -134,7 +134,7 @@ describe("guest checkout", () => {
     const res = await request(app).post("/api/orders").send(body);
     expect(res.status).toBe(201);
     const order = res.body.data;
-    expect(order.number).toMatch(/^NB-[A-Z0-9]{8}$/);
+    expect(order.number).toMatch(/^UFE-[A-Z0-9]{8}$/);
     expect(order.status).toBe("PENDING_PAYMENT");
     expect(order.subtotal).toBe(2 * 5000 + 5500);
     expect(order.total).toBe(order.subtotal);
@@ -159,6 +159,19 @@ describe("guest checkout", () => {
     expect(lookup.status).toBe(200);
     const wrong = await request(app).get(`/api/orders/${order.number}`).query({ email: "x@y.dev" });
     expect(wrong.status).toBe(404);
+
+    // …or the phone number given at checkout, compared by digits only.
+    const byPhone = await request(app)
+      .get(`/api/orders/${order.number}`)
+      .query({ phone: "(1) 555-0100" });
+    expect(byPhone.status).toBe(200);
+    const wrongPhone = await request(app)
+      .get(`/api/orders/${order.number}`)
+      .query({ phone: "9900 0000" });
+    expect(wrongPhone.status).toBe(404);
+    // Exactly one proof is required.
+    const none = await request(app).get(`/api/orders/${order.number}`);
+    expect(none.status).toBe(400);
   });
 
   it("rejects tampered designs, overselling and invalid details", async () => {

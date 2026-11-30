@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ProductConfiguration } from "@ums/shared";
-import { defaultGarmentColorId, garmentColorOptions, zoneColorsFor } from "./garment-colors";
+import {
+  blankZoneColors,
+  defaultGarmentColorId,
+  garmentColorOptions,
+  zoneColorsFor,
+} from "./garment-colors";
 
 const zone = (key: string, defaultColorId: string, colorIds: string[]) => ({
   key,
@@ -52,5 +57,18 @@ describe("garment colours", () => {
       sleeves: "white",
       lining: "gold",
     });
+  });
+});
+
+describe("blankZoneColors", () => {
+  it("puts every zone in its lightest permitted colour", () => {
+    const cfg = {
+      ...config,
+      zones: [
+        zone("body", "navy", ["navy", "white", "red"]),
+        zone("trim", "gold", ["gold", "navy"]),
+      ],
+    } as unknown as ProductConfiguration;
+    expect(blankZoneColors(cfg)).toEqual({ body: "white", trim: "gold" });
   });
 });

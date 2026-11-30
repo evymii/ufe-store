@@ -11,6 +11,7 @@ import type {
   AdminProductDto,
   AuditLogDto,
   CategoryDto,
+  StoreCategoryDto,
   CategoryInput,
   ColorDto,
   ColorInput,
@@ -57,8 +58,9 @@ export const authApi = {
 export const ordersApi = {
   quote: (items: CartLineInput[]) => api.post<QuoteDto>("/cart/quote", { items }),
   checkout: (input: CheckoutInput) => api.post<OrderDto>("/orders", input),
-  lookup: (number: string, email: string) =>
-    api.get<OrderDto>(`/orders/${encodeURIComponent(number)}`, { email }),
+  /** Proof of ownership: the order's email or its phone number. */
+  lookup: (number: string, proof: { email: string } | { phone: string }) =>
+    api.get<OrderDto>(`/orders/${encodeURIComponent(number)}`, proof),
 };
 
 export interface ProductListParams {
@@ -71,7 +73,7 @@ export interface ProductListParams {
 }
 
 export const storeApi = {
-  categories: () => api.get<CategoryDto[]>("/categories"),
+  categories: () => api.get<StoreCategoryDto[]>("/categories"),
   products: (params: ProductListParams = {}) =>
     api.page<ProductSummaryDto>("/products", {
       ...params,

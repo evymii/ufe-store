@@ -46,3 +46,32 @@ export function zoneColorsFor(
   }
   return out;
 }
+
+/** Relative luminance (0 dark … 1 light) of a #rgb / #rrggbb colour. */
+function luminance(hex: string): number {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? [...h].map((c) => c + c).join("") : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+/**
+ * "Blank garment": every zone in its lightest permitted colour (the first scroll-story state).
+ * Zones keep their default when none of their colours is known.
+ */
+export function blankZoneColors(config: ProductConfiguration): Record<string, string> {
+  const hexById = new Map(config.colors.map((c) => [c.id, c.hex]));
+  const out: Record<string, string> = {};
+  for (const z of config.zones) {
+    let best: { id: string; lum: number } | null = null;
+    for (const id of z.colorIds) {
+      const hex = hexById.get(id);
+      if (!hex) continue;
+      const lum = luminance(hex);
+      if (!best || lum > best.lum) best = { id, lum };
+    }
+    const pick = best?.id ?? z.defaultColorId ?? z.colorIds[0];
+    if (pick) out[z.key] = pick;
+  }
+  return out;
+}

@@ -231,3 +231,21 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* Figma "UFE/Quote" (student quotes on dark). */
+@utility type-quote {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 1.375rem;
+  line-height: 1.45;
+}
+
+/* Brand → ink diagonal used by the hero video, the close-up and video cards (also their
+   placeholder until the real media is supplied). */
+@utility bg-hero {
+  background-image: linear-gradient(
+    158deg,
+    var(--ufe-brand-primary) 14%,
+    var(--ufe-bg-inverse) 86%
+  );
+}

@@ -18,7 +18,7 @@ export const checkout = async (req: Request, res: Response) =>
   created(res, await service.checkout(req, parse(checkoutInputSchema, req.body)));
 
 export const lookup = async (req: Request, res: Response) =>
-  ok(res, await service.lookup(idParam(req, "number"), parse(orderLookupSchema, req.query).email));
+  ok(res, await service.lookup(idParam(req, "number"), parse(orderLookupSchema, req.query)));
 
 export const adminList = async (req: Request, res: Response) => {
   const { data, ...meta } = await service.adminList(parse(adminOrderListQuerySchema, req.query));

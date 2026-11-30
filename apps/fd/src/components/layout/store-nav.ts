@@ -2,6 +2,7 @@ import { cache } from "react";
 import type { CategoryDto } from "@ums/shared";
 import { storeApi } from "@/lib/api/endpoints";
 import { routes } from "@/lib/routes";
+import { t } from "@/i18n";
 
 export interface NavLink {
   key: string;
@@ -26,7 +27,7 @@ export const getStoreNav = cache(async (): Promise<NavLink[]> => {
     console.error("Store nav: could not load categories", err);
   }
   return [
-    { key: "all", href: routes.shop(), label: "Shop all" },
+    { key: "all", href: routes.shop(), label: t.common.allProducts },
     ...categories.slice(0, MAX_CATEGORY_LINKS).map((c) => ({
       key: c.slug,
       href: routes.shop({ category: c.slug }),
