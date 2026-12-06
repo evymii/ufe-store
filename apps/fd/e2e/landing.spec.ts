@@ -95,9 +95,9 @@ test("landing: the close-up shows four colourways and flows into the next sectio
   page,
 }) => {
   await page.goto("/");
-  const closeUp = page.getByRole("region", { name: "Чинийх." });
+  const closeUp = page.getByRole("region", { name: "Ерөнхий загварууд" });
   await closeUp.scrollIntoViewIfNeeded();
-  await expect(closeUp.getByRole("heading", { level: 2 })).toHaveText("Чинийх.");
+  await expect(closeUp.getByRole("heading", { level: 2 })).toHaveText("Ерөнхий загварууд");
   await expect(closeUp.getByRole("img")).toHaveCount(4);
   await expect(closeUp.getByRole("link", { name: "Загвараа тохируулах" })).toBeVisible();
 
@@ -213,7 +213,7 @@ test("landing: pinned scenes stay below the header; the close-up settles as it s
 
   // The close-up is not pinned; scrolled into place, its large shot has glided into its slot.
   // Measured when scrolling, since the pinned story above keeps adjusting its spacer meanwhile.
-  const closeUp = page.getByRole("region", { name: "Чинийх." });
+  const closeUp = page.getByRole("region", { name: "Ерөнхий загварууд" });
   const big = closeUp.locator('[data-cu-shot="big"]');
   await expect
     .poll(

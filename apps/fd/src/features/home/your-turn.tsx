@@ -18,6 +18,7 @@ import {
 } from "@/features/products/garment-colors";
 import { StudioLink, studioGarmentProps } from "@/features/studio-transition/studio-transition";
 import { LazyGarment } from "./lazy-garment";
+import { cn } from "@/lib/utils";
 import { useReveal } from "./motion";
 
 /**
@@ -100,8 +101,15 @@ export function YourTurn({
 
   return (
     <section id="studio" ref={root} className="scroll-mt-18 bg-canvas">
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-12 lg:grid lg:min-h-180 lg:grid-cols-[--spacing(85)_1fr_--spacing(85)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10 lg:gap-y-2 lg:px-20 lg:py-8">
-        <p className="type-label-s text-fg-secondary lg:col-span-3">{content.eyebrow}</p>
+      <div
+        className={cn(
+          "mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-12 lg:grid lg:min-h-180 lg:grid-cols-[--spacing(85)_1fr_--spacing(85)] lg:gap-x-10 lg:gap-y-2 lg:px-20 lg:py-8",
+          content.eyebrow ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]",
+        )}
+      >
+        {content.eyebrow && (
+          <p className="type-label-s text-fg-secondary lg:col-span-3">{content.eyebrow}</p>
+        )}
         <h2 className="type-display-m text-center text-fg lg:col-span-3 lg:type-display-xl">
           {content.title}
         </h2>

@@ -179,7 +179,6 @@ export const homeSectionSchemas = {
   }),
   yourTurn: z.object({ eyebrow: optional(80), title: line(60), body: optional(300) }),
   closeUp: z.object({
-    chapter: optional(40),
     title: line(40),
     colourways: optional(60),
     featureTitle: line(80),
@@ -384,13 +383,12 @@ export const HOME_CONTENT_DEFAULTS: HomeContentData = {
       "PNG · PDF · SVG форматаар татаж аваад өөрийн сонгосон газраа хэвлүүлээрэй. Гаднын хэвлэлтэд ашиглахдаа логоны хэрэглээний нөхцөлийг мөрдөнө үү.",
   },
   yourTurn: {
-    eyebrow: "3D загварын студи · туршаад үз",
+    eyebrow: "",
     title: "Одоо таны ээлж.",
     body: "Хувцсаа сонгоод өнгө, лого, бичээсээ өөрөө тохируул. Үр дүнг 3D-ээр шууд хар. Бүртгэл шаардлагагүй.",
   },
   closeUp: {
-    chapter: "Ойроос",
-    title: "Чинийх.",
+    title: "Ерөнхий загварууд",
     colourways: "Өнгөний сонголтууд",
     featureTitle: "Нэр, анги, төгсөлтийн он",
     featureBody:

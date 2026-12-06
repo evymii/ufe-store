@@ -10,7 +10,6 @@ import type { HomeSectionDto } from "@ums/shared";
 import { siteImageSource } from "@/lib/site-image";
 import { useScrollScene } from "./motion";
 
-const CHAPTER = 3;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Small square crop marks at a card's corners, like a print proof. */
@@ -53,7 +52,7 @@ function FeatureCard({ content: c, className }: { content: CloseUpContent; class
   );
 }
 
-/** "Чинийх." with its full stop in brand blue. */
+/** The headline; a final full stop is set in brand blue. */
 function Title({ title }: { title: string }) {
   const stop = title.endsWith(".");
   return (
@@ -117,7 +116,7 @@ function Shot({
 }
 
 /**
- * "Чинийх." — real product photography on a light studio backdrop: one large shot and three
+ * "Ерөнхий загварууд" — real product photography on a light studio backdrop: one large shot and three
  * colourways stacked beside it (docs/motion-spec.md § 3).
  *
  * Not pinned: the section has its natural height and flows into its neighbours. On desktop the
@@ -164,7 +163,6 @@ export function CloseUp({ content }: { content: CloseUpContent }) {
           { scale: 1.18, duration: 0.8, ease: "none" },
           0,
         )
-        .from("[data-cu-chapter]", { opacity: 0, y: 12, duration: 0.15 }, 0.1)
         .from("[data-cu-title]", { yPercent: 110, duration: 0.25 }, 0.2)
         .from("[data-cu-legend-list]", { opacity: 0, y: 12, duration: 0.15 }, 0.3);
       if (legend[0]) tl.fromTo(legend[0], { opacity: 0.35 }, { opacity: 1, duration: 0.06 }, 0.35);
@@ -211,15 +209,6 @@ export function CloseUp({ content }: { content: CloseUpContent }) {
         {/* Copy column */}
         <div className="flex flex-col gap-8 lg:max-w-110 lg:min-w-0 lg:flex-1 lg:justify-between">
           <div className="flex flex-col gap-4 lg:gap-6">
-            <p
-              data-cu-chapter
-              data-cu-reveal
-              className="type-label-s flex items-center gap-2 text-fg-secondary"
-            >
-              <span className="text-fg-brand">{pad(CHAPTER)}</span>
-              <span aria-hidden className="h-px w-6 bg-line-strong" />
-              {content.chapter}
-            </p>
             <h2 data-cu-reveal className="overflow-hidden pb-1">
               <span data-cu-title className="type-display-l block text-fg lg:type-display-xl">
                 <Title title={content.title} />

@@ -171,17 +171,16 @@ garment from the front with every print, not packed (`STORY_REST_X`).
 
 ---
 
-## 3. Close-up "Чинийх." (`data-section="closeup"`)
+## 3. Close-up "Ерөнхий загварууд" (`data-section="closeup"`)
 
 **Purpose**: real product photography (no video is available), then one feature. Revised with
 the product owner on 2026-12-04; replaces the full-screen photo design.
 
 **Layout**: light studio backdrop `bg-studio` (`#EFEFEF`). Desktop: copy column on the left
-(chapter "03 — Ойроос", headline "Чинийх." with the full stop in brand blue, a numbered
+(headline "Ерөнхий загварууд", a numbered
 colourway legend, the feature card with crop marks at the bottom); on the right one large shot
 (5:8) and three colourway cards (4:5) stacked from the top. Images and colourway names live in
-Admin › Content (`closeUp` section; stock photos on Cloudinary). Phones: chapter,
-headline, large shot, the three cards in a row, feature card.
+Admin › Content (`closeUp` section; stock photos on Cloudinary). Phones: headline, large shot, the three cards in a row, feature card.
 
 **Not pinned.** The section has its natural height and flows straight into its neighbours (no
 full-screen pin, no gap). Desktop scrubs one timeline while the section scrolls in
@@ -191,7 +190,7 @@ full-screen pin, no gap). Desktop scrubs one timeline while the section scrolls 
 | ----------- | ---------------------------------------------------------------------------------------------------- |
 | 0 → 0.45    | Large shot glides from half-way to the centre into its slot, scale 0.9 → 1                           |
 | 0 → 0.8     | Inside it the photo eases out, scale 1.18 → 1 (slow push-out so the still feels alive)               |
-| 0.1 → 0.45  | Chapter fades up; headline rises out of its mask (`yPercent 110 → 0`); legend fades in               |
+| 0.1 → 0.45  | Headline rises out of its mask (`yPercent 110 → 0`); legend fades in                                 |
 | 0.3 → 0.74  | Colourway cards are dealt in from the right one by one (rotate 7° / 3° / −1° → 0), each photo easing |
 |             | out; each card's legend line goes from 35% to full opacity as it lands                               |
 | 0.65 → 0.85 | Feature card fades up 32 px                                                                          |

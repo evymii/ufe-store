@@ -125,10 +125,9 @@ export const CONTENT_SECTIONS: ContentSection[] = [
   },
   {
     key: "closeUp",
-    title: "Close-up (Чинийх.)",
+    title: "Close-up (Ерөнхий загварууд)",
     description: "One large photo and three stacked beside it, each named by its colour.",
     fields: [
-      optional("chapter", "Chapter label"),
       text("title", "Headline", { hint: "A final full stop is shown in brand blue." }),
       optional("colourways", "Colour list label (screen readers)"),
       text("featureTitle", "Card title"),
