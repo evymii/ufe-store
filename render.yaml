@@ -3,10 +3,9 @@ services:
     name: ufe-store-api
     runtime: node
     region: singapore
-    plan: starter
+    plan: free
     rootDir: .
-    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @ums/backend build
-    preDeployCommand: pnpm --filter @ums/backend exec prisma migrate deploy
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @ums/backend build && pnpm --filter @ums/backend exec prisma migrate deploy
     startCommand: pnpm --filter @ums/backend start
     healthCheckPath: /api/health
     autoDeploy: true

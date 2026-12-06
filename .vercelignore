@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+**/test-results
+**/playwright-report
+apps/bd
+apps/fd/public/hoodie
+apps/fd/public/longsleeve
+apps/fd/public/tshirt
+apps/fd/public/zipup
+.claude
+.git
