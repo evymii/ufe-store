@@ -58,6 +58,11 @@ parse/validate input with shared Zod schemas, services own business rules and Pr
 Cross-cutting: `middleware/` (auth, error envelope, rate limiting, uploads), `storage/`
 (driver interface: Cloudinary when `CLOUDINARY_URL` is set, images as image assets and GLB/fonts as raw files under the `ufestore/` folder; local disk otherwise and in tests), `modules/audit` (every admin mutation is logged).
 
+Database: Postgres on Neon (Lakebase Postgres), project `ufe-store` in `aws-ap-southeast-1`.
+The API connects through Neon's pooler (`DATABASE_URL`); Prisma migrations use the direct
+connection (`DIRECT_URL`, `directUrl` in `schema.prisma`). Tests always run against the local
+`ums_test` database: the test setup pins both URLs, so nothing reads the Neon URLs from `.env`.
+
 Security: bcrypt (12 rounds) passwords, HS256 JWT in an `httpOnly`, `SameSite=Lax` cookie
 (`Secure` in production), role checks on every `/api/admin` route, Helmet, CORS allow-list,
 rate limiting (stricter on auth), upload validation by magic bytes + SVG sanitisation, assets
