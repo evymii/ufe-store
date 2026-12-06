@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
-import { formatMoney, type ProductSummaryDto } from "@ums/shared";
+import { formatMoney, type HomeSectionDto, type ProductSummaryDto } from "@ums/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipGroup } from "@/components/ui/chip-group";
 import { Swatches } from "@/components/ui/swatch";
@@ -25,9 +25,11 @@ import { useReveal } from "./motion";
  * published configuration, see it live in 3D, then carry both into the editor.
  */
 export function YourTurn({
+  content,
   products,
   loading,
 }: {
+  content: HomeSectionDto<"yourTurn">;
   products: ProductSummaryDto[];
   loading: boolean;
 }) {
@@ -99,9 +101,9 @@ export function YourTurn({
   return (
     <section id="studio" ref={root} className="scroll-mt-18 bg-canvas">
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-12 lg:grid lg:min-h-180 lg:grid-cols-[--spacing(85)_1fr_--spacing(85)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10 lg:gap-y-2 lg:px-20 lg:py-8">
-        <p className="type-label-s text-fg-secondary lg:col-span-3">{t.home.yourTurn.eyebrow}</p>
+        <p className="type-label-s text-fg-secondary lg:col-span-3">{content.eyebrow}</p>
         <h2 className="type-display-m text-center text-fg lg:col-span-3 lg:type-display-xl">
-          {t.home.yourTurn.title}
+          {content.title}
         </h2>
 
         <div
@@ -128,7 +130,7 @@ export function YourTurn({
           data-reveal
           className="flex flex-col gap-6 lg:col-start-1 lg:row-start-3 lg:self-end lg:pb-16"
         >
-          <p className="type-body-l text-fg-secondary">{t.home.yourTurn.body}</p>
+          <p className="type-body-l text-fg-secondary">{content.body}</p>
           <div className="flex flex-col items-start gap-3">
             <StudioLink href={studioHref} className={buttonVariants({ size: "lg" })}>
               {t.common.startDesign}

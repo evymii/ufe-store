@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Check, Download, ShieldCheck, X } from "lucide-react";
 import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
-import type { ProductConfiguration } from "@ums/shared";
+import { STORY_STEP_COUNT, type HomeSectionDto, type ProductConfiguration } from "@ums/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Swatches } from "@/components/ui/swatch";
 import { cn } from "@/lib/utils";
@@ -33,12 +33,15 @@ const StoryStage = dynamic(() => import("./story-stage").then((m) => m.StoryStag
   ssr: false,
 });
 
-const STEPS = t.home.story.steps;
-const TOTAL = STEPS.length;
+type StoryContent = HomeSectionDto<"story">;
+
+/** The content schema keeps exactly as many steps as the 3D choreography has. */
+const TOTAL = STORY_STEPS;
 const COLOUR_STEP = STORY_COLOUR_STEP;
 /** How long a swipe's smooth scroll takes to arrive (Lenis, lerp 0.12): later swipes chain from it. */
 const SWIPE_GLIDE_MS = 900;
-if (TOTAL !== STORY_STEPS) throw new Error("Scroll story copy and choreography disagree on steps");
+if (STORY_STEP_COUNT !== STORY_STEPS)
+  throw new Error("Scroll story content and choreography disagree on steps");
 
 function Progress({ step }: { step: number }) {
   return (
@@ -50,9 +53,9 @@ function Progress({ step }: { step: number }) {
       aria-valuenow={step + 1}
       aria-valuetext={t.home.story.progress(step + 1, TOTAL)}
     >
-      {STEPS.map((s, i) => (
+      {Array.from({ length: TOTAL }, (_, i) => (
         <span
-          key={s.title}
+          key={i}
           className={cn(
             "h-0.75 flex-1 rounded-xs transition-colors duration-300 lg:w-15 lg:flex-none",
             i <= step ? "bg-brand" : "bg-line",
@@ -77,30 +80,28 @@ function Pill({ children, dark }: { children: React.ReactNode; dark?: boolean })
 }
 
 /** Step-specific extras under the copy (Figma storyboard 333:629). */
-function StepExtra({
-  step,
-  config,
-  colorId,
-  onColor,
-}: {
+interface StepProps {
   step: number;
+  content: StoryContent;
   config: ProductConfiguration | undefined;
   colorId: string | null;
   onColor: (id: string) => void;
-}) {
+}
+
+function StepExtra({ step, content: c, config, colorId, onColor }: StepProps) {
   const s = t.home.story;
   switch (step) {
     case 0:
       return (
         <span className="type-label-m inline-flex items-center gap-2 rounded-full bg-brand-tint py-2 pr-3.5 pl-3 text-fg-brand">
-          <ShieldCheck className="size-4" /> {s.licensed}
+          <ShieldCheck className="size-4" /> {c.licensed}
         </span>
       );
     case COLOUR_STEP: {
       const options = config ? garmentColorOptions(config).slice(0, 7) : [];
       return options.length ? (
         <Swatches
-          label={s.steps[COLOUR_STEP].title}
+          label={c.steps[COLOUR_STEP]!.title}
           colors={options}
           value={colorId}
           onChange={onColor}
@@ -111,10 +112,10 @@ function StepExtra({
       return (
         <ul className="type-body-s flex flex-col gap-2 text-fg">
           <li className="flex items-center gap-2">
-            <Check className="size-4 text-success" /> {s.compareGood}
+            <Check className="size-4 text-success" /> {c.compareGood}
           </li>
           <li className="flex items-center gap-2">
-            <X className="size-4 text-danger" /> {s.compareBad}
+            <X className="size-4 text-danger" /> {c.compareBad}
           </li>
         </ul>
       );
@@ -130,20 +131,20 @@ function StepExtra({
             </span>
             <div className="flex w-full items-center justify-between gap-3 lg:flex-col lg:items-start">
               <p className="type-label-l lg:type-heading-s flex items-center gap-2 text-fg">
-                <ShieldCheck className="size-5 shrink-0" /> {s.makeTitle}
+                <ShieldCheck className="size-5 shrink-0" /> {c.makeTitle}
               </p>
-              <p className="type-body-s hidden text-fg-secondary lg:block">{s.makeBody}</p>
+              <p className="type-body-s hidden text-fg-secondary lg:block">{c.makeBody}</p>
               <Link href={routes.studio()} className={cn(buttonVariants(), "shrink-0")}>
-                {s.makeCta}
+                {c.makeCta}
               </Link>
             </div>
           </div>
           {flags.designExport && (
             <div className="flex w-full items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface px-4 py-3 lg:flex-col lg:items-start lg:p-5">
               <p className="type-label-l lg:type-heading-s flex items-center gap-2 text-fg">
-                <Download className="size-5 shrink-0" /> {s.exportTitle}
+                <Download className="size-5 shrink-0" /> {c.exportTitle}
               </p>
-              <p className="type-body-s hidden text-fg-secondary lg:block">{s.exportBody}</p>
+              <p className="type-body-s hidden text-fg-secondary lg:block">{c.exportBody}</p>
               {/* UI only: export API pending (flag designExport). */}
               <Button variant="outline" disabled className="shrink-0">
                 {s.exportCta}
@@ -176,24 +177,17 @@ function StepExtra({
   }
 }
 
-function StepCopy({
-  step,
-  ...extra
-}: {
-  step: number;
-  config: ProductConfiguration | undefined;
-  colorId: string | null;
-  onColor: (id: string) => void;
-}) {
-  const s = STEPS[step]!;
+function StepCopy(props: StepProps) {
+  const { step, content } = props;
+  const s = content.steps[step]!;
   return (
     <div className="flex flex-col items-start gap-4 lg:gap-6">
       <p className="type-label-s text-fg-tertiary">
-        {t.common.pager(step + 1, TOTAL)} · {t.home.story.eyebrow}
+        {t.common.pager(step + 1, TOTAL)} · {content.eyebrow}
       </p>
       <h3 className="type-display-s text-fg lg:type-display-m">{s.title}</h3>
       <p className="type-body-m text-fg-secondary lg:type-body-l">{s.body}</p>
-      <StepExtra step={step} {...extra} />
+      <StepExtra {...props} />
     </div>
   );
 }
@@ -205,7 +199,13 @@ function StepCopy({
  * left, stage right; phones: stage pinned on top with the copy below. Reduced motion: no pin,
  * every step's copy is listed and the stage shows the finished garment from the front.
  */
-export function ScrollStory({ config }: { config: ProductConfiguration | undefined }) {
+export function ScrollStory({
+  content,
+  config,
+}: {
+  content: StoryContent;
+  config: ProductConfiguration | undefined;
+}) {
   const root = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const near = useNearViewport(stageRef);
@@ -279,7 +279,7 @@ export function ScrollStory({ config }: { config: ProductConfiguration | undefin
   }, [config, shown, garmentColorId]);
   const garmentHex = config?.colors.find((c) => c.id === garmentColorId)?.hex ?? null;
 
-  const tag = STEPS[shown]!.stageTag;
+  const tag = content.steps[shown]!.stageTag;
   const zoneTags = useMemo(() => {
     if (!config || !zoneColors || shown !== COLOUR_STEP) return [];
     return config.zones.slice(0, 2).map((z) => {
@@ -288,7 +288,7 @@ export function ScrollStory({ config }: { config: ProductConfiguration | undefin
     });
   }, [config, zoneColors, shown]);
 
-  const extra = { config, colorId: garmentColorId, onColor: setColorId };
+  const extra = { content, config, colorId: garmentColorId, onColor: setColorId };
 
   const stage = (
     <div
@@ -302,7 +302,7 @@ export function ScrollStory({ config }: { config: ProductConfiguration | undefin
           config={config}
           zoneColors={zoneColors}
           garmentHex={garmentHex}
-          lettering={t.home.story.lettering}
+          lettering={content.lettering || null}
           progress={progress}
         />
       )}
@@ -325,12 +325,12 @@ export function ScrollStory({ config }: { config: ProductConfiguration | undefin
   );
 
   return (
-    <section id="story" ref={root} aria-label={t.home.story.eyebrow} className="bg-surface">
+    <section id="story" ref={root} aria-label={content.eyebrow || t.home.story.label} className="bg-surface">
       {reduced ? (
         <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 lg:flex-row lg:items-start lg:gap-20 lg:p-20">
           <ol className="flex flex-col gap-12 lg:w-120 lg:shrink-0">
-            {STEPS.map((s, i) => (
-              <li key={s.title}>
+            {content.steps.map((_, i) => (
+              <li key={i}>
                 <StepCopy step={i} {...extra} />
               </li>
             ))}

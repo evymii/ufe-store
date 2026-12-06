@@ -1,21 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PHOTO_PNG, signIn } from "./support/admin";
 
 /**
  * The short admin path: one page to create a product (copying an existing product's 3D setup),
  * publish it in the same step, and find it live in the store and the 3D editor.
  */
-
-async function signIn(page: Page, path: string) {
-  await page.goto(path);
-  await page.waitForURL(/\/admin\/login/);
-  await page.getByLabel("Username").fill("admin");
-  await page.getByLabel("Password").fill(process.env.E2E_ADMIN_PASSWORD ?? "9876");
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
-
-/** A 4 × 4 blue PNG standing in for a product photo. */
-const PHOTO_PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAEElEQVQImWOQs1kFRwzEcQCeAxBBBn4SnAAAAABJRU5ErkJggg==";
 
 /** The composer is interactive once the category chips (loaded client-side) are on screen. */
 async function openComposer(page: Page) {

@@ -6,11 +6,11 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
-import { t } from "@/i18n";
-import { closeUpShots, type CloseUpShot } from "./content";
+import type { HomeSectionDto } from "@ums/shared";
+import { siteImageSource } from "@/lib/site-image";
 import { useScrollScene } from "./motion";
 
-const CHAPTER = 4;
+const CHAPTER = 3;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Small square crop marks at a card's corners, like a print proof. */
@@ -30,7 +30,10 @@ function CropMarks() {
 }
 
 /** "Нэр, дугаар, анги" — the one feature, with the way into the studio. */
-function FeatureCard({ className }: { className: string }) {
+type CloseUpContent = HomeSectionDto<"closeUp">;
+type CloseUpShot = CloseUpContent["shots"][number];
+
+function FeatureCard({ content: c, className }: { content: CloseUpContent; className: string }) {
   return (
     <div
       data-cu-feature
@@ -41,18 +44,17 @@ function FeatureCard({ className }: { className: string }) {
       )}
     >
       <CropMarks />
-      <h3 className="type-display-s text-fg">{t.home.closeUp.featureTitle}</h3>
-      <p className="type-body-l text-fg-secondary">{t.home.closeUp.featureBody}</p>
+      <h3 className="type-display-s text-fg">{c.featureTitle}</h3>
+      <p className="type-body-l text-fg-secondary">{c.featureBody}</p>
       <Link href={routes.studio()} className={buttonVariants({ size: "lg" })}>
-        {t.home.closeUp.cta}
+        {c.cta}
       </Link>
     </div>
   );
 }
 
 /** "Чинийх." with its full stop in brand blue. */
-function Title() {
-  const title = t.home.closeUp.title;
+function Title({ title }: { title: string }) {
   const stop = title.endsWith(".");
   return (
     <>
@@ -90,10 +92,8 @@ function Shot({
       <div className="relative size-full overflow-hidden rounded-xl">
         <div data-cu-img className="relative size-full">
           <Image
-            src={shot.src}
-            alt={shot.alt}
-            width={shot.width}
-            height={shot.height}
+            {...siteImageSource(shot.image)}
+            alt={shot.image.alt}
             sizes={sizes}
             className={cn(
               "size-full object-cover object-top transition-[filter] duration-300",
@@ -118,7 +118,7 @@ function Shot({
 
 /**
  * "Чинийх." — real product photography on a light studio backdrop: one large shot and three
- * colourways stacked beside it (docs/motion-spec.md § 4).
+ * colourways stacked beside it (docs/motion-spec.md § 3).
  *
  * Not pinned: the section has its natural height and flows into its neighbours. On desktop the
  * sequence is scrubbed while it scrolls into view: the large shot starts nearer the centre and
@@ -127,10 +127,11 @@ function Shot({
  * the headline rises out of a mask and the feature card arrives last. Phones get a stacked
  * layout with fade-ups. Without motion everything is simply in its final place.
  */
-export function CloseUp() {
+export function CloseUp({ content }: { content: CloseUpContent }) {
   const root = useRef<HTMLElement>(null);
   const [hovered, setHovered] = useState<number | null>(null);
-  const [big, ...side] = closeUpShots;
+  const shots = content.shots;
+  const [big, ...side] = shots;
 
   useScrollScene(root, ({ gsap }, el) => {
     const mm = gsap.matchMedia();
@@ -202,7 +203,7 @@ export function CloseUp() {
   const dim = (i: number) => hovered !== null && hovered !== i;
 
   return (
-    <section ref={root} aria-label={t.home.closeUp.title} className="overflow-x-clip bg-studio">
+    <section ref={root} aria-label={content.title} className="overflow-x-clip bg-studio">
       <div
         data-cu-stage
         className="relative mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-16 lg:flex-row lg:items-stretch lg:justify-between lg:gap-16 lg:px-20 lg:py-24"
@@ -217,22 +218,22 @@ export function CloseUp() {
             >
               <span className="text-fg-brand">{pad(CHAPTER)}</span>
               <span aria-hidden className="h-px w-6 bg-line-strong" />
-              {t.home.closeUp.chapter}
+              {content.chapter}
             </p>
             <h2 data-cu-reveal className="overflow-hidden pb-1">
               <span data-cu-title className="type-display-l block text-fg lg:type-display-xl">
-                <Title />
+                <Title title={content.title} />
               </span>
             </h2>
             {/* Desktop legend: one line per colourway, lit as its card lands. */}
             <ol
               data-cu-legend-list
-              aria-label={t.home.closeUp.colourways}
+              aria-label={content.colourways || undefined}
               className="hidden flex-col border-t border-line-strong lg:flex"
             >
-              {closeUpShots.map((s, i) => (
+              {shots.map((s, i) => (
                 <li
-                  key={s.src}
+                  key={i}
                   data-cu-legend
                   onPointerEnter={() => setHovered(i)}
                   onPointerLeave={() => setHovered(null)}
@@ -255,7 +256,7 @@ export function CloseUp() {
             </ol>
           </div>
 
-          <FeatureCard className="hidden lg:flex" />
+          <FeatureCard content={content} className="hidden lg:flex" />
         </div>
 
         {/* Gallery: big shot + three colourways stacked from the top */}
@@ -275,7 +276,7 @@ export function CloseUp() {
           >
             {side.map((s, i) => (
               <Shot
-                key={s.src}
+                key={i}
                 shot={s}
                 index={i + 1}
                 sizes="(min-width: 1024px) 14vw, 33vw"
@@ -288,7 +289,7 @@ export function CloseUp() {
         </div>
 
         {/* Phones: the feature card follows the photos. */}
-        <FeatureCard className="flex lg:hidden" />
+        <FeatureCard content={content} className="flex lg:hidden" />
       </div>
     </section>
   );

@@ -7,12 +7,14 @@
  *   pnpm --filter @ums/backend storage:gc --archive          # also check the model-master archive
  *   pnpm --filter @ums/backend storage:gc --older-than 30    # grace period in days (default 7)
  *
- * Public storage: a file is in use while an Asset row has its key. Asset rows are never removed
+ * Public storage: a file is in use while an Asset row has its key, or it is one of the Home stock
+ * photos (`STOCK_SITE_IMAGES`, the defaults every database shows). Asset rows are never removed
  * for files a published configuration may reference (old model versions keep theirs), so this
  * only catches files left behind without a row (aborted uploads, manual copies, reset databases).
  * Archive (opt-in): a master is in use while a model's current file points to it; masters of
  * replaced versions count as orphans, hence the explicit flag.
  */
+import { STOCK_SITE_IMAGES } from "@ums/shared";
 import { prisma } from "../src/config/prisma";
 import { archive, storage, type PrivateStorage } from "../src/storage/storage";
 
@@ -73,7 +75,9 @@ async function main() {
   }
 
   const assets = await prisma.asset.findMany({ select: { storageKey: true } });
-  await sweep("public", storage, new Set(assets.map((a) => a.storageKey)), opts);
+  // Stock photos (Home defaults) are in use even in a database with no Asset row for them.
+  const stock = Object.values(STOCK_SITE_IMAGES).map((s) => s.storageKey);
+  await sweep("public", storage, new Set([...assets.map((a) => a.storageKey), ...stock]), opts);
 
   if (process.argv.includes("--archive")) {
     const masters = await prisma.productModel.findMany({

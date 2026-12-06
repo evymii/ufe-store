@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { HomeContentDto } from "@ums/shared";
 import { storeApi } from "@/lib/api/endpoints";
 import { flags } from "@/lib/flags";
 import { Hero } from "./hero";
@@ -19,7 +20,11 @@ import { ScrollMotion } from "./motion";
 const MAX_PICKER_GARMENTS = 4;
 
 /** Home, top to bottom as in Figma "Home · Desktop 1440" / "Home · Mobile 390". */
-export function HomePage() {
+/**
+ * `content` is the section text and photography from Admin › Content (loaded on the server);
+ * products and the 3D configuration load here, client-side.
+ */
+export function HomePage({ content }: { content: HomeContentDto }) {
   const catalogue = useQuery({
     queryKey: ["products", { pageSize: 24 }],
     queryFn: () => storeApi.products({ pageSize: 24 }),
@@ -40,16 +45,16 @@ export function HomePage() {
 
   return (
     <ScrollMotion>
-      <Hero />
-      <ScrollStory config={storyConfig.data} />
-      <YourTurn products={customisable} loading={catalogue.isLoading} />
-      <CloseUp />
-      <Collections />
+      <Hero content={content.hero} />
+      <ScrollStory content={content.story} config={storyConfig.data} />
+      <CloseUp content={content.closeUp} />
+      <YourTurn content={content.yourTurn} products={customisable} loading={catalogue.isLoading} />
+      <Collections content={content.collections} />
       {flags.sharedDesigns && <SharedDesigns />}
-      <Featured />
-      <Mission />
-      <Ending />
-      <OrderCheck />
+      <Featured content={content.featured} />
+      <Mission content={content.mission} />
+      <Ending content={content.ending} />
+      <OrderCheck content={content.track} />
     </ScrollMotion>
   );
 }

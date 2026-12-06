@@ -11,6 +11,7 @@ import * as products from "../products/products.admin.controller";
 import * as customization from "../customization/customization.controller";
 import * as orders from "../orders/orders.controller";
 import * as settings from "../settings/settings.controller";
+import * as content from "../content/content.controller";
 import * as reports from "../reports/reports.controller";
 
 /** Every route below requires an authenticated ADMIN or SUPER_ADMIN. */
@@ -30,6 +31,11 @@ adminRouter.post("/orders/:id/status", orders.changeStatus);
 
 adminRouter.get("/settings", settings.get);
 adminRouter.put("/settings", settings.update);
+
+adminRouter.get("/content/home", content.homeAdmin);
+adminRouter.put("/content/home/:section", content.updateSection);
+adminRouter.delete("/content/home/:section", content.resetSection);
+adminRouter.post("/content/images", singleUpload("IMAGE"), content.uploadImage);
 
 adminRouter.get("/categories", categories.listAdmin);
 adminRouter.post("/categories", categories.create);

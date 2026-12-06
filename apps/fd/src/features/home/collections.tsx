@@ -6,14 +6,14 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Shirt } from "lucide-react";
 import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
-import { formatMoney } from "@ums/shared";
+import { formatMoney, type HomeSectionDto, type SiteImageDto } from "@ums/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { storeApi } from "@/lib/api/endpoints";
 import { t } from "@/i18n";
 import { ProductImage } from "@/features/products/product-card";
-import { collectionImages } from "./content";
+import { siteImageSource } from "@/lib/site-image";
 import { LogoSketch } from "./logo-sketch";
 import { pinBelowHeader, useMotion, useReducedMotion, useScrollScene } from "./motion";
 
@@ -40,6 +40,8 @@ const TONES = [
   { card: "bg-inverse text-fg-inverse", edge: "bg-inverse" },
 ] as const;
 
+type CollectionsContent = HomeSectionDto<"collections">;
+
 interface StackCard {
   key: string;
   href: string;
@@ -49,8 +51,8 @@ interface StackCard {
   shortName?: string;
   meta: string;
   tile: ReactNode;
-  /** Studio photograph filling the card (content.ts); without one the card keeps its tone. */
-  image?: { src: string; width: number; height: number };
+  /** Studio photograph filling the card (Admin › Content); without one the card keeps its tone. */
+  image?: SiteImageDto;
 }
 
 /** Photo cards sit on the studio grey with a hairline and shadow, so a rising card reads over
@@ -68,7 +70,8 @@ const garmentTile = (
   <Shirt aria-hidden className="mx-auto size-40 stroke-[0.75] opacity-25 lg:size-56" />
 );
 
-function useStackCards() {
+function useStackCards(content: CollectionsContent) {
+  const imageFor = (key: string) => content.images.find((i) => i.key === key)?.image;
   const categories = useQuery({ queryKey: ["categories"], queryFn: storeApi.categories });
   const featured = useQuery({
     queryKey: ["products", { featured: true, pageSize: 1 }],
@@ -80,17 +83,17 @@ function useStackCards() {
     name: c.name,
     meta: t.common.items(c.productCount),
     tile: garmentTile,
-    image: collectionImages[c.slug],
+    image: imageFor(c.slug),
   }));
   const product = featured.data?.data[0];
   if (product) {
     cards.push({
       key: `featured-${product.id}`,
       href: routes.product(product.slug),
-      name: t.home.collections.featured,
-      shortName: t.home.collections.featuredShort,
+      name: content.featured,
+      shortName: content.featuredShort,
       meta: `${product.name} · ${formatMoney(product.basePrice, product.currency)}`,
-      image: collectionImages.featured,
+      image: imageFor("featured"),
       tile: product.image ? (
         <div className="mx-auto aspect-square w-3/5 overflow-hidden rounded-lg">
           <ProductImage product={product} />
@@ -130,10 +133,8 @@ function CollectionCard({
     >
       {card.image && (
         <Image
-          src={card.image.src}
+          {...siteImageSource(card.image)}
           alt=""
-          width={card.image.width}
-          height={card.image.height}
           sizes="(min-width: 1024px) 460px, 100vw"
           className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-103"
         />
@@ -165,13 +166,13 @@ function cardAt(p: number, total: number) {
   return card;
 }
 
-export function Collections() {
+export function Collections({ content }: { content: CollectionsContent }) {
   const root = useRef<HTMLElement>(null);
   const trigger = useRef<ScrollTriggerType | null>(null);
   const reduced = useReducedMotion();
   const motion = useMotion();
   const [active, setActive] = useState(1);
-  const { cards, loading, failed } = useStackCards();
+  const { cards, loading, failed } = useStackCards(content);
   const n = cards.length;
 
   useScrollScene(
@@ -255,13 +256,13 @@ export function Collections() {
             data-thread-copy
             className="relative flex flex-col items-start gap-4 lg:w-105 lg:gap-6"
           >
-            <p className="type-label-s text-fg-tertiary">{t.home.collections.eyebrow}</p>
+            <p className="type-label-s text-fg-tertiary">{content.eyebrow}</p>
             <h2 id="collections-title" className="type-display-m text-fg lg:type-display-l">
-              <span className="lg:hidden">{t.home.collections.titleShort}</span>
-              <span className="hidden lg:inline">{t.home.collections.title}</span>
+              <span className="lg:hidden">{content.titleShort}</span>
+              <span className="hidden lg:inline">{content.title}</span>
             </h2>
             <p className="type-body-l hidden text-fg-secondary lg:block">
-              {t.home.collections.body}
+              {content.body}
             </p>
             <ol
               aria-label={t.home.collections.index}
@@ -311,7 +312,7 @@ export function Collections() {
               href={routes.shop()}
               className={cn(buttonVariants({ variant: "outline" }), "hidden lg:inline-flex")}
             >
-              {t.home.collections.cta}
+              {content.cta}
             </Link>
           </div>
 

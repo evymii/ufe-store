@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { routes } from "@/lib/routes";
 import { storeApi, ordersApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
+import type { HomeSectionDto } from "@ums/shared";
 import { t } from "@/i18n";
 import { ProductCard, ProductCardSkeleton } from "@/features/products/product-card";
 import { orderStorageKey } from "@/features/cart/checkout-page";
@@ -18,7 +19,7 @@ import { useReveal } from "./motion";
 const PAGE_SIZE = 4;
 
 /** Figma "Featured": four product cards per page with a page counter. */
-export function Featured() {
+export function Featured({ content }: { content: HomeSectionDto<"featured"> }) {
   const root = useRef<HTMLElement>(null);
   useReveal(root);
   const [page, setPage] = useState(0);
@@ -35,7 +36,7 @@ export function Featured() {
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-16 lg:gap-12 lg:px-20 lg:py-24">
         <div data-reveal className="flex items-end justify-between gap-4">
           <h2 id="featured-title" className="type-display-m text-fg lg:type-display-l">
-            {t.home.featured.title}
+            {content.title}
           </h2>
           <div className="flex items-center gap-3 lg:gap-6">
             {pages > 1 && (
@@ -89,7 +90,7 @@ export function Featured() {
 }
 
 /** Figma "Track order": guest lookup by order number + phone, no account. */
-export function OrderCheck() {
+export function OrderCheck({ content }: { content: HomeSectionDto<"track"> }) {
   const router = useRouter();
   const root = useRef<HTMLElement>(null);
   useReveal(root);
@@ -112,35 +113,35 @@ export function OrderCheck() {
       aria-labelledby="track-title"
       className="scroll-mt-18 bg-inverse text-fg-inverse"
     >
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 lg:flex-row lg:items-center lg:gap-20 lg:p-20">
-        <div data-reveal className="flex flex-1 flex-col gap-4">
-          <p className="type-label-s">{t.home.track.eyebrow}</p>
-          <h2 id="track-title" className="type-display-m lg:type-display-l">
-            {t.home.track.title}
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-12 lg:flex-row lg:items-center lg:gap-16 lg:px-20 lg:py-14">
+        <div data-reveal className="flex flex-1 flex-col gap-3">
+          <p className="type-label-s opacity-70">{content.eyebrow}</p>
+          <h2 id="track-title" className="type-display-s">
+            {content.title}
           </h2>
-          <p className="type-body-l max-w-120 opacity-70">{t.home.track.body}</p>
+          <p className="type-body-m max-w-110 opacity-70">{content.body}</p>
         </div>
         <form
           data-reveal
-          className="flex w-full flex-col gap-4 lg:w-120"
+          className="flex w-full flex-col gap-3 lg:w-100"
           onSubmit={(e) => {
             e.preventDefault();
             if (number.trim() && phone.trim()) lookup.mutate();
           }}
         >
-          <label className="flex flex-col gap-2">
-            <span className="type-label-m">{t.home.track.number}</span>
+          <label className="flex flex-col gap-1.5">
+            <span className="type-label-s opacity-70">{t.home.track.number}</span>
             <Input
               value={number}
               onChange={(e) => setNumber(e.target.value)}
               placeholder={t.home.track.numberPlaceholder}
               autoComplete="off"
               required
-              className="type-body-m h-13 rounded-md border-fg-inverse/35 bg-fg-inverse/8 px-4 text-fg-inverse placeholder:text-fg-inverse/60"
+              className="type-body-s h-11 rounded-md border-fg-inverse/35 bg-fg-inverse/8 px-3.5 text-fg-inverse placeholder:text-fg-inverse/60"
             />
           </label>
-          <label className="flex flex-col gap-2">
-            <span className="type-label-m">{t.home.track.phone}</span>
+          <label className="flex flex-col gap-1.5">
+            <span className="type-label-s opacity-70">{t.home.track.phone}</span>
             <Input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
@@ -148,7 +149,7 @@ export function OrderCheck() {
               type="tel"
               autoComplete="tel"
               required
-              className="type-body-m h-13 rounded-md border-fg-inverse/35 bg-fg-inverse/8 px-4 text-fg-inverse placeholder:text-fg-inverse/60"
+              className="type-body-s h-11 rounded-md border-fg-inverse/35 bg-fg-inverse/8 px-3.5 text-fg-inverse placeholder:text-fg-inverse/60"
             />
           </label>
           {lookup.isError && (
@@ -156,13 +157,7 @@ export function OrderCheck() {
               {notFound ? t.home.track.notFound : t.common.loadFailed}
             </p>
           )}
-          <Button
-            type="submit"
-            variant="inverse"
-            size="lg"
-            className="w-full"
-            disabled={lookup.isPending}
-          >
+          <Button type="submit" variant="inverse" className="w-full" disabled={lookup.isPending}>
             {t.home.track.submit}
           </Button>
         </form>

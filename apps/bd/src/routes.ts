@@ -7,6 +7,7 @@ import * as categories from "./modules/categories/categories.controller";
 import * as designs from "./modules/designs/designs.controller";
 import * as orders from "./modules/orders/orders.controller";
 import * as settings from "./modules/settings/settings.controller";
+import * as content from "./modules/content/content.controller";
 import { authLimiter, checkoutLimiter } from "./middleware/rate-limit";
 import { prisma } from "./config/prisma";
 
@@ -39,5 +40,7 @@ apiRouter.get("/orders/:number", authLimiter, orders.lookup);
 
 // Payment + pickup details shown on order confirmation.
 apiRouter.get("/store/settings", settings.get);
+// Editable Home section content (Admin › Content), defaults included.
+apiRouter.get("/content/home", content.home);
 
 apiRouter.use("/admin", adminRouter);

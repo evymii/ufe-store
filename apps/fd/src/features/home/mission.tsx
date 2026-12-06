@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { Target } from "lucide-react";
-import { t } from "@/i18n";
+import type { HomeSectionDto } from "@ums/shared";
 import { useScrollScene } from "./motion";
 
 /**
@@ -12,9 +12,9 @@ import { useScrollScene } from "./motion";
  * As it scrolls in, the icon settles, the title types out letter by letter and the paragraphs
  * fade up one after the other. Without motion the text is simply there.
  */
-export function Mission() {
+export function Mission({ content }: { content: HomeSectionDto<"mission"> }) {
   const root = useRef<HTMLElement>(null);
-  const { titleLines, paragraphs } = t.home.mission;
+  const { titleLines, paragraphs } = content;
   const title = titleLines.join(" ");
 
   useScrollScene(root, ({ gsap }, el) => {

@@ -5,9 +5,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { routes } from "@/lib/routes";
+import type { HomeSectionDto } from "@ums/shared";
 import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
-import { packagedProducts } from "./content";
+import { siteImageSource } from "@/lib/site-image";
 import { useReveal, useScrollScene } from "./motion";
 
 /**
@@ -26,7 +27,7 @@ const LANDING = [
  * they follow the scroll), turn to their resting angle and keep floating; a shadow firms up under
  * each as it lands.
  */
-export function Ending() {
+export function Ending({ content }: { content: HomeSectionDto<"ending"> }) {
   const root = useRef<HTMLElement>(null);
   useReveal(root);
 
@@ -75,19 +76,19 @@ export function Ending() {
     <section ref={root} data-section="ending" className="overflow-clip bg-brand-tint">
       <div className="mx-auto flex max-w-screen-2xl flex-col items-center gap-6 px-4 pt-16 pb-14 text-center lg:px-20 lg:pt-24 lg:pb-20">
         <p data-reveal className="type-label-s text-fg-brand">
-          {t.home.ending.eyebrow}
+          {content.eyebrow}
         </p>
         <h2
           data-reveal
           className="type-display-l flex flex-wrap justify-center gap-x-8 lg:type-display-xl"
         >
-          <span className="text-fg">{t.home.ending.titleA}</span>
-          <span className="text-fg-brand">{t.home.ending.titleB}</span>
+          <span className="text-fg">{content.titleA}</span>
+          <span className="text-fg-brand">{content.titleB}</span>
         </h2>
 
         <div data-pack-stage className="relative z-10 flex w-full max-w-200 justify-center pb-6">
-          {packagedProducts.map((p, i) => (
-            <div key={p.src} data-pack className={cn("relative w-1/2 max-w-90", LANDING[i]?.rest)}>
+          {content.packages.map(({ image }, i) => (
+            <div key={i} data-pack className={cn("relative w-1/2 max-w-90", LANDING[i]?.rest)}>
               <div
                 data-pack-shadow
                 aria-hidden
@@ -96,10 +97,8 @@ export function Ending() {
               <div data-pack-drop className="will-change-transform">
                 <div data-pack-float>
                   <Image
-                    src={p.src}
-                    width={p.width}
-                    height={p.height}
-                    alt={p.alt}
+                    {...siteImageSource(image)}
+                    alt={image.alt}
                     sizes="(min-width: 1024px) 360px, 50vw"
                     className="h-auto w-full drop-shadow-xl"
                   />
@@ -117,7 +116,7 @@ export function Ending() {
             {t.common.browseReady}
           </Link>
         </div>
-        <p className="type-body-s text-fg-secondary">{t.home.ending.pickup}</p>
+        <p className="type-body-s text-fg-secondary">{content.pickup}</p>
       </div>
     </section>
   );

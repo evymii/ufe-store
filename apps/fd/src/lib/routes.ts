@@ -23,7 +23,7 @@ export const routes = {
     const qs = sp.toString();
     return `/editor/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
   },
-  /** Home sections that act as destinations (nav "Загвар бүтээх", footer "Захиалга шалгах"). */
+  /** Home sections that act as destinations (nav "Загвар бүтээх", order check). */
   studio: () => "/#studio",
   trackOrder: () => "/#track-order",
   cart: () => "/cart",
@@ -41,5 +41,8 @@ export const routes = {
   adminProductCustomize: (id: string) => `/admin/products/${encodeURIComponent(id)}/customize`,
   adminModels: () => "/admin/models",
   adminSettings: () => "/admin/settings",
+  /** Admin › Content: every Home section, or the editor for one. */
+  adminContent: (section?: string) =>
+    section ? `/admin/content/${encodeURIComponent(section)}` : "/admin/content",
   adminReports: () => "/admin/reports",
 } as const;

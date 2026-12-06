@@ -8,7 +8,8 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { t } from "@/i18n";
-import { heroSlides, heroSlideMs, type HeroSlide } from "./content";
+import type { HomeSectionDto } from "@ums/shared";
+import { siteImageSource } from "@/lib/site-image";
 import { useReducedMotion, useScrollScene } from "./motion";
 import { useHorizontalSwipe } from "./swipe";
 
@@ -17,10 +18,17 @@ import { useHorizontalSwipe } from "./swipe";
  * drag, touch, two-finger trackpad swipe, arrow keys). Thin glass progress lines at the bottom
  * show how long each photo stays and jump to one when pressed.
  */
-export function Hero() {
+type HeroContent = HomeSectionDto<"hero">;
+type HeroSlide = HeroContent["slides"][number];
+
+/** How long each photo stays up. */
+const SLIDE_MS = 6000;
+
+export function Hero({ content }: { content: HeroContent }) {
   const root = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
-  const count = heroSlides.length;
+  const slides = content.slides;
+  const count = slides.length;
   const [index, setIndex] = useState(0);
   const [offscreen, setOffscreen] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
@@ -64,21 +72,26 @@ export function Hero() {
       className="relative isolate flex h-165 touch-pan-y flex-col items-center justify-end gap-4 overflow-hidden bg-hero px-4 pt-6 pb-10 text-center text-fg-inverse lg:h-190 lg:gap-6 lg:px-20 lg:pt-20 lg:pb-16"
     >
       <div aria-hidden className="absolute inset-0 -z-10">
-        {heroSlides.map((slide, i) => (
-          <SlideImage key={slide.desktop.src} slide={slide} active={i === index} first={i === 0} />
+        {slides.map((slide, i) => (
+          <SlideImage
+            key={`${i}-${slide.desktop.url}`}
+            slide={slide}
+            active={i === index}
+            first={i === 0}
+          />
         ))}
         {/* Keeps the white headline readable on light photos. */}
         <div className="absolute inset-0 bg-linear-to-t from-inverse/70 via-inverse/20 via-45% to-transparent to-75%" />
       </div>
 
       <p data-hero-line className="type-label-s">
-        {t.home.hero.eyebrow}
+        {content.eyebrow}
       </p>
       <h1 data-hero-line className="type-display-m text-balance lg:type-display-xl">
-        {t.home.hero.title}
+        {content.title}
       </h1>
       <p data-hero-line className="type-body-m max-w-3xl text-fg-inverse/80 lg:type-body-l">
-        {t.home.hero.body}
+        {content.body}
       </p>
       <div
         data-hero-line
@@ -111,9 +124,9 @@ export function Hero() {
           }}
           className="absolute inset-x-0 bottom-2 flex justify-center gap-2 lg:bottom-5"
         >
-          {heroSlides.map((slide, i) => (
+          {slides.map((slide, i) => (
             <button
-              key={slide.desktop.src}
+              key={`${i}-${slide.desktop.url}`}
               type="button"
               aria-label={t.home.hero.slide(i + 1, count)}
               aria-current={i === index ? "true" : undefined}
@@ -128,7 +141,7 @@ export function Hero() {
                   onAnimationEnd={i === index ? () => step(1) : undefined}
                   style={
                     i === index && autoplay
-                      ? ({ "--hero-slide-duration": `${heroSlideMs}ms` } as CSSProperties)
+                      ? ({ "--hero-slide-duration": `${SLIDE_MS}ms` } as CSSProperties)
                       : undefined
                   }
                   className={cn(
@@ -162,12 +175,12 @@ function SlideImage({
   const common = { alt: "", sizes: "100vw" };
   const {
     props: { srcSet: desktop },
-  } = getImageProps({ ...common, src: slide.desktop });
+  } = getImageProps({ ...common, ...siteImageSource(slide.desktop) });
   const {
     props: { srcSet: mobile, ...img },
   } = getImageProps({
     ...common,
-    src: slide.mobile,
+    ...siteImageSource(slide.mobile),
     // The first photo is the page's largest paint; the others load right after.
     loading: first ? "eager" : "lazy",
     fetchPriority: first ? "high" : "low",

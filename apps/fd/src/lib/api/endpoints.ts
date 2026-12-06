@@ -1,4 +1,10 @@
 import type {
+  AdminHomeContentDto,
+  AdminHomeSectionDto,
+  HomeContentDto,
+  HomeSectionInput,
+  HomeSectionKey,
+  SiteImageDto,
   AdminLoginInput,
   AdminOrderDto,
   AdminOrderSummaryDto,
@@ -88,6 +94,8 @@ export interface ProductListParams {
 
 export const storeApi = {
   settings: () => api.get<StoreSettingsDto>("/store/settings"),
+  /** Home section text and photos (Admin › Content), defaults included. */
+  homeContent: () => api.get<HomeContentDto>("/content/home"),
   categories: () => api.get<StoreCategoryDto[]>("/categories"),
   products: (params: ProductListParams = {}) =>
     api.page<ProductSummaryDto>("/products", {
@@ -141,6 +149,11 @@ const form = (
 
 export const adminApi = {
   dashboard: () => api.get<DashboardStatsDto>("/admin/dashboard"),
+  homeContent: () => api.get<AdminHomeContentDto>("/admin/content/home"),
+  updateHomeSection: <K extends HomeSectionKey>(key: K, input: HomeSectionInput<K>) =>
+    api.put<AdminHomeSectionDto<K>>(`/admin/content/home/${key}`, input),
+  resetHomeSection: (key: HomeSectionKey) => api.delete(`/admin/content/home/${key}`),
+  uploadContentImage: (file: File) => api.post<SiteImageDto>("/admin/content/images", form({}, file)),
   settings: () => api.get<StoreSettingsDto>("/admin/settings"),
   salesReport: (days: number) => api.get<SalesReportDto>("/admin/reports/sales", { days }),
   ordersCsv: (days: number) => api.file("/admin/orders/export.csv", { days }),

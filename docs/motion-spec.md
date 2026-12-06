@@ -171,37 +171,16 @@ garment from the front with every print, not packed (`STORY_REST_X`).
 
 ---
 
-## 3. "Одоо таны ээлж" interactive picker (`data-section="picker"`)
-
-**Purpose**: the user tries it themselves.
-
-**No pin.** Enter reveal: headline fade-up; the hoodie fades in while scaling
-0.96 → 1; the text block slides in from the left 32 px and the picker card from the
-right 32 px, both with fade.
-
-**Interactions**
-
-- Garment chips (Худи / Футболк / Свитшот): selected chip turns black; models
-  cross-fade in 250 ms.
-- Colour swatch: the body colour tweens in 250 ms, the blue ring moves to the clicked
-  swatch, the colour name on the right of the label updates.
-- Drag on the model rotates it. The hint "Чирж эргүүлнэ" fades out after the first drag.
-- "Загвараа эхлэх" → page change to the Editor with the chosen garment and colour.
-
-**Reduced motion**: no enter reveal; interactions still work, colour changes instantly.
-
----
-
-## 4. Close-up "Чинийх." (`data-section="closeup"`)
+## 3. Close-up "Чинийх." (`data-section="closeup"`)
 
 **Purpose**: real product photography (no video is available), then one feature. Revised with
 the product owner on 2026-12-04; replaces the full-screen photo design.
 
 **Layout**: light studio backdrop `bg-studio` (`#EFEFEF`). Desktop: copy column on the left
-(chapter "04 — Ойроос", headline "Чинийх." with the full stop in brand blue, a numbered
+(chapter "03 — Ойроос", headline "Чинийх." with the full stop in brand blue, a numbered
 colourway legend, the feature card with crop marks at the bottom); on the right one large shot
 (5:8) and three colourway cards (4:5) stacked from the top. Images and colourway names live in
-`features/home/content.ts` (`closeUpShots`, files in `public/replacesection/`). Phones: chapter,
+Admin › Content (`closeUp` section; stock photos on Cloudinary). Phones: chapter,
 headline, large shot, the three cards in a row, feature card.
 
 **Not pinned.** The section has its natural height and flows straight into its neighbours (no
@@ -219,6 +198,27 @@ full-screen pin, no gap). Desktop scrubs one timeline while the section scrolls 
 
 Hovering a card or a legend line highlights the pair (others desaturate slightly).
 Phones: simple fade-ups per block. Reduced motion: final state, no animation.
+
+---
+
+## 4. "Одоо таны ээлж" interactive picker (`data-section="picker"`)
+
+**Purpose**: the user tries it themselves.
+
+**No pin.** Enter reveal: headline fade-up; the hoodie fades in while scaling
+0.96 → 1; the text block slides in from the left 32 px and the picker card from the
+right 32 px, both with fade.
+
+**Interactions**
+
+- Garment chips (Худи / Футболк / Свитшот): selected chip turns black; models
+  cross-fade in 250 ms.
+- Colour swatch: the body colour tweens in 250 ms, the blue ring moves to the clicked
+  swatch, the colour name on the right of the label updates.
+- Drag on the model rotates it. The hint "Чирж эргүүлнэ" fades out after the first drag.
+- "Загвараа эхлэх" → page change to the Editor with the chosen garment and colour.
+
+**Reduced motion**: no enter reveal; interactions still work, colour changes instantly.
 
 ---
 

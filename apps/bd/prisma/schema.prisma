@@ -150,23 +150,23 @@ model Category {
 }
 
 model Product {
-  id           String        @id @default(cuid())
-  universityId String?
-  university   University?   @relation(fields: [universityId], references: [id], onDelete: SetNull)
-  categoryId   String
-  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  name         String
-  slug         String        @unique
-  description  String        @default("")
-  basePrice    Int
+  id             String        @id @default(cuid())
+  universityId   String?
+  university     University?   @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  categoryId     String
+  category       Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name           String
+  slug           String        @unique
+  description    String        @default("")
+  basePrice      Int
   /// Price before a sale (minor units); shown crossed out when higher than basePrice.
   compareAtPrice Int?
-  currency     String        @default("MNT") @db.Char(3)
-  featured     Boolean       @default(false)
-  status       PublishStatus @default(DRAFT)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  deletedAt    DateTime?
+  currency       String        @default("MNT") @db.Char(3)
+  featured       Boolean       @default(false)
+  status         PublishStatus @default(DRAFT)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
 
   images        ProductImage[]
   variants      ProductVariant[]
@@ -365,7 +365,7 @@ model Color {
   products     ProductColor[]
   zones        ZoneColor[]
   logos        LogoColor[]
-  defaultZones ProductZone[] @relation("ZoneDefaultColor")
+  defaultZones ProductZone[]  @relation("ZoneDefaultColor")
 
   @@index([status])
 }
@@ -499,30 +499,30 @@ model CartItem {
 }
 
 model Order {
-  id                String               @id @default(cuid())
-  number            String               @unique
-  userId            String?
-  user              User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  customerName      String
-  email             String
-  phone             String?
+  id              String                 @id @default(cuid())
+  number          String                 @unique
+  userId          String?
+  user            User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName    String
+  email           String
+  phone           String?
   /// Faculty / office / department buying for a group (optional).
-  department        String?
-  customerNote      String?
-  status            OrderStatus          @default(PENDING_PAYMENT)
-  currency          String               @db.Char(3)
-  subtotal          Int
-  tax               Int
-  total             Int
+  department      String?
+  customerNote    String?
+  status          OrderStatus            @default(PENDING_PAYMENT)
+  currency        String                 @db.Char(3)
+  subtotal        Int
+  tax             Int
+  total           Int
   /// Legacy: delivery address of orders placed before campus pickup (2026-12-03). Not written.
-  shippingAddress   Json?
-  idempotencyKey    String               @unique
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  items             OrderItem[]
-  payments          Payment[]
-  statusHistory     OrderStatusHistory[]
-  reservations      InventoryReservation[]
+  shippingAddress Json?
+  idempotencyKey  String                 @unique
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  items           OrderItem[]
+  payments        Payment[]
+  statusHistory   OrderStatusHistory[]
+  reservations    InventoryReservation[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -550,17 +550,17 @@ model OrderItem {
 }
 
 model Payment {
-  id              String        @id @default(cuid())
-  orderId         String
-  order           Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  provider        String
-  providerRef     String?       @unique
-  amount          Int
-  currency        String        @db.Char(3)
-  status          PaymentStatus @default(PENDING)
-  rawEvent        Json?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider    String
+  providerRef String?       @unique
+  amount      Int
+  currency    String        @db.Char(3)
+  status      PaymentStatus @default(PENDING)
+  rawEvent    Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   @@index([orderId])
 }
@@ -580,15 +580,15 @@ model InventoryReservation {
 }
 
 model OrderStatusHistory {
-  id          String      @id @default(cuid())
+  id          String       @id @default(cuid())
   orderId     String
-  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   fromStatus  OrderStatus?
   toStatus    OrderStatus
   note        String?
   changedById String?
-  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
-  createdAt   DateTime    @default(now())
+  changedBy   User?        @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
 
   @@index([orderId, createdAt])
 }
@@ -619,4 +619,13 @@ model StoreSettings {
   contactPhone      String   @default("")
   paymentNote       String   @default("")
   updatedAt         DateTime @updatedAt
+}
+
+/// Editable storefront content (Admin › Content): one row per Home section, holding the
+/// section's validated JSON (`homeSectionSchemas` in @ums/shared; images as asset references).
+/// A section without a row shows the built-in default.
+model SiteSection {
+  key       String   @id
+  content   Json
+  updatedAt DateTime @updatedAt
 }

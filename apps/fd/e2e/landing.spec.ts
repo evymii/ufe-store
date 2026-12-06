@@ -137,9 +137,14 @@ test("landing: the two packages drop in from above and land under the headline",
 }) => {
   await page.goto("/");
   const ending = page.locator('[data-section="ending"]');
-  const top = await ending.evaluate((s) => s.getBoundingClientRect().top + window.scrollY);
   const packs = ending.getByRole("img", { name: /Уутанд савлагдсан/ });
   await expect(packs).toHaveCount(2);
+  // Measured when scrolling: pinned scenes above add their spacing once motion has loaded.
+  const scrollEndingTo = (fromBottom: number) =>
+    ending.evaluate((s, f) => {
+      const top = s.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top - window.innerHeight * f);
+    }, fromBottom);
   const dropOf = (i: number) =>
     ending
       .locator("[data-pack-drop]")
@@ -147,12 +152,21 @@ test("landing: the two packages drop in from above and land under the headline",
       .evaluate((d) => new DOMMatrix(getComputedStyle(d).transform).m42);
 
   // Section just entering: the packages are still high above their place.
-  await page.evaluate((y) => window.scrollTo(0, y - window.innerHeight * 0.8), top);
-  await expect.poll(() => dropOf(0)).toBeLessThan(-100);
+  await expect
+    .poll(async () => {
+      await scrollEndingTo(0.8);
+      return dropOf(0);
+    })
+    .toBeLessThan(-100);
 
   // Scrolled in: both have landed (no pin; the section scrolls on normally).
-  await page.evaluate((y) => window.scrollTo(0, y), top);
-  for (const i of [0, 1]) await expect.poll(() => dropOf(i)).toBeCloseTo(0, 0);
+  for (const i of [0, 1])
+    await expect
+      .poll(async () => {
+        await scrollEndingTo(0);
+        return Math.abs(await dropOf(i));
+      })
+      .toBeLessThan(1);
   await expect(packs.first()).toBeInViewport();
 });
 
@@ -198,12 +212,19 @@ test("landing: pinned scenes stay below the header; the close-up settles as it s
     .toBeCloseTo(header!.height, 0);
 
   // The close-up is not pinned; scrolled into place, its large shot has glided into its slot.
+  // Measured when scrolling, since the pinned story above keeps adjusting its spacer meanwhile.
   const closeUp = page.getByRole("region", { name: "Чинийх." });
-  const top = await closeUp.evaluate((s) => s.getBoundingClientRect().top + window.scrollY);
-  await scrollTo(top - header!.height);
   const big = closeUp.locator('[data-cu-shot="big"]');
   await expect
-    .poll(() => big.evaluate((el) => getComputedStyle(el).transform), { timeout: 10_000 })
+    .poll(
+      async () => {
+        await closeUp.evaluate((s, h) => {
+          window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - h);
+        }, header!.height);
+        return big.evaluate((el) => getComputedStyle(el).transform);
+      },
+      { timeout: 10_000 },
+    )
     .toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
   await expect(closeUp.getByRole("heading", { name: "Нэр, анги, төгсөлтийн он" })).toBeVisible();
 });
@@ -299,12 +320,12 @@ test("hero: photos advance on their own and switch by drag, trackpad swipe and k
   await page.keyboard.press("ArrowLeft");
   await expect(current).toHaveAccessibleName("Зураг 3 / 3");
 
-  // Served through the optimiser, never the multi-MB originals.
+  // Resized by the CDN for the screen, never the multi-MB originals.
   const src = await hero
     .locator("picture img")
     .first()
     .evaluate((i) => (i as HTMLImageElement).currentSrc);
-  expect(src).toContain("/_next/image");
+  expect(src).toMatch(/^https:\/\/res\.cloudinary\.com\/.+c_limit,w_\d+\//);
   expect(errors).toEqual([]);
 });
 

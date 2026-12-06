@@ -168,51 +168,17 @@ export function MobileTabBar() {
   );
 }
 
-/** Footer row items without a page yet render as text, never as dead links. */
-function FooterItem({ href, children }: { href?: string; children: React.ReactNode }) {
-  return href ? (
-    <Link href={href} className="type-body-s text-fg hover:text-fg-brand">
-      {children}
-    </Link>
-  ) : (
-    <span className="type-body-s text-fg">{children}</span>
-  );
-}
-
-/** Figma "Footer". */
-export function SiteFooter({ nav }: { nav: NavLink[] }) {
-  const help: { label: string; href?: string }[] = [
-    { label: t.footer.trackOrder, href: routes.trackOrder() },
-    { label: t.footer.sizeGuide },
-    { label: t.footer.shipping },
-    { label: t.footer.faq },
-  ];
+/** Figma "Footer", reduced: logo, address and phone, and the developer credit. */
+export function SiteFooter() {
   return (
     <footer className="mt-auto bg-page">
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 pt-16 pb-10 lg:px-20">
-        <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
-          <div className="flex flex-1 flex-col gap-4">
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 pt-16 pb-6 lg:px-20">
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+          <div className="self-start">
             <Logo />
-            <p className="type-body-s max-w-75 text-fg-secondary">{t.brand.tagline}</p>
           </div>
-          <div className="grid grid-cols-2 gap-10 lg:flex lg:gap-16">
-            <div className="flex flex-col gap-3">
-              <h2 className="type-label-s text-fg-tertiary">{t.footer.shop}</h2>
-              {nav.map((n) => (
-                <FooterItem key={n.key} href={n.href}>
-                  {n.label}
-                </FooterItem>
-              ))}
-            </div>
-            <div className="flex flex-col gap-3">
-              <h2 className="type-label-s text-fg-tertiary">{t.footer.help}</h2>
-              {help.map((h) => (
-                <FooterItem key={h.label} href={h.href}>
-                  {h.label}
-                </FooterItem>
-              ))}
-            </div>
-            <address id="contact" className="col-span-2 flex flex-col gap-3 not-italic lg:w-75">
+          <div className="flex flex-col gap-8 sm:flex-row sm:gap-16">
+            <address id="contact" className="flex flex-col gap-2 not-italic">
               <h2 className="type-label-s text-fg-tertiary">{t.footer.address}</h2>
               {t.footer.addressLines.map((line) => (
                 <span key={line} className="type-body-s text-fg">
@@ -220,15 +186,21 @@ export function SiteFooter({ nav }: { nav: NavLink[] }) {
                 </span>
               ))}
             </address>
+            <div className="flex flex-col gap-2">
+              <h2 className="type-label-s text-fg-tertiary">{t.footer.phone}</h2>
+              {t.footer.phones.map((p) => (
+                <a
+                  key={p.tel}
+                  href={`tel:${p.tel}`}
+                  className="type-body-s text-fg hover:text-fg-brand"
+                >
+                  {p.label}
+                </a>
+              ))}
+            </div>
           </div>
         </div>
-        <div className="h-px bg-line" />
-        <div className="type-body-s flex flex-col gap-2 text-fg-tertiary sm:flex-row sm:justify-between">
-          <p>{t.footer.copyright(new Date().getFullYear())}</p>
-          <p>
-            {t.footer.privacy} · {t.footer.terms} · Facebook · Instagram
-          </p>
-        </div>
+        <p className="type-label-s text-center text-fg-brand/3">{t.footer.credit}</p>
       </div>
     </footer>
   );
