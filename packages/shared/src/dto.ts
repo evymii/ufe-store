@@ -16,6 +16,15 @@ export interface UserDto {
   role: Role;
 }
 
+/**
+ * Sign-in / sign-up response: the user plus the session token. Browsers on another site than
+ * the API (store on Vercel, API on Render) cannot rely on the session cookie, so the web app
+ * sends this token as `Authorization: Bearer`; same-site setups keep using the cookie.
+ */
+export interface SessionDto extends UserDto {
+  token: string;
+}
+
 export interface CategoryDto {
   id: string;
   name: string;

@@ -101,10 +101,13 @@ async function ingest(req: Request, file: Express.Multer.File) {
         `${mb(storage.maxBytes)} per file. Export it with fewer or smaller textures.`,
     );
 
-  const masterSum = createHash("sha256").update(master).digest("hex");
-  const masterKey = `models/${masterSum.slice(0, 2)}/${masterSum}.glb`;
-  if (!(await archive.exists(masterKey)))
-    await archive.put(masterKey, Buffer.from(master), "model/gltf-binary");
+  let masterKey: string | null = null;
+  if (archive) {
+    const masterSum = createHash("sha256").update(master).digest("hex");
+    masterKey = `models/${masterSum.slice(0, 2)}/${masterSum}.glb`;
+    if (!(await archive.exists(masterKey)))
+      await archive.put(masterKey, Buffer.from(master), "model/gltf-binary");
+  }
 
   const asset = await storeAsset({
     kind: "MODEL",
@@ -118,7 +121,7 @@ async function ingest(req: Request, file: Express.Multer.File) {
     validation,
     fields: {
       masterKey,
-      masterBytes: master.byteLength,
+      masterBytes: masterKey ? master.byteLength : null,
       optimization: report as unknown as Prisma.InputJsonValue,
     },
   };
@@ -177,7 +180,7 @@ export async function replaceFile(req: Request, id: string, file: Express.Multer
 /** The archived lossless master of the model's current file. */
 export async function master(id: string) {
   const row = await getOrThrow(id);
-  if (!row.masterKey) throw AppError.notFound("Master file");
+  if (!row.masterKey || !archive) throw AppError.notFound("Master file");
   const base = row.asset.originalName.replace(/\.glb$/i, "").replace(/[^\w.-]+/g, "-") || "model";
   return { body: await archive.get(row.masterKey), fileName: `${base}-master-v${row.version}.glb` };
 }

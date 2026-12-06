@@ -289,24 +289,21 @@ export async function readiness(id: string): Promise<ProductReadinessDto> {
  * already live is left as it is.
  */
 export async function goLive(req: Request, id: string): Promise<ProductReadinessDto> {
-  await prisma.$transaction(
-    async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`;
-      const p = await loadForReadiness(tx, id);
-      const r = assess(p, buildFromDraft(p));
-      if (!r.canGoLive)
-        throw AppError.unprocessable("Product cannot go live yet", [
-          ...r.items.filter((i) => i.required && !i.ok).map((i) => i.message),
-          ...r.errors.slice(1),
-        ]);
-      if (r.customization === "draft") await publishInTx(tx, req, id);
-      if (p.status !== "PUBLISHED") {
-        await tx.product.update({ where: { id }, data: { status: "PUBLISHED" } });
-        await audit(req, "product.published", "Product", id, undefined, tx);
-      }
-    },
-    { timeout: 15_000 },
-  );
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${id}))`;
+    const p = await loadForReadiness(tx, id);
+    const r = assess(p, buildFromDraft(p));
+    if (!r.canGoLive)
+      throw AppError.unprocessable("Product cannot go live yet", [
+        ...r.items.filter((i) => i.required && !i.ok).map((i) => i.message),
+        ...r.errors.slice(1),
+      ]);
+    if (r.customization === "draft") await publishInTx(tx, req, id);
+    if (p.status !== "PUBLISHED") {
+      await tx.product.update({ where: { id }, data: { status: "PUBLISHED" } });
+      await audit(req, "product.published", "Product", id, undefined, tx);
+    }
+  });
   return readiness(id);
 }
 

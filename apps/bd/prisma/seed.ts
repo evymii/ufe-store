@@ -18,7 +18,8 @@ import {
 } from "@ums/shared";
 import { prisma } from "../src/config/prisma";
 import { storeAsset } from "../src/modules/assets/asset.service";
-import { hashPassword } from "../src/modules/auth/auth.service";
+import { env } from "../src/config/env";
+import { syncStaffAccount } from "../src/modules/auth/staff-account";
 import { validateGlb } from "../src/modules/models/model-validator";
 import { presetsFromBounds } from "../src/modules/models/models.service";
 import { buildFromDraft, draftInclude } from "../src/modules/customization/configuration.builder";
@@ -27,24 +28,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const asset = (...p: string[]) => readFileSync(path.join(here, "seed-assets", ...p));
 
 async function main() {
-  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@university.test";
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-  if (!adminPassword) throw new Error("Set SEED_ADMIN_PASSWORD in apps/bd/.env");
-
-  const adminUsername = (process.env.SEED_ADMIN_USERNAME ?? "admin").trim().toLowerCase();
-  // The staff account's username/password always follow .env, so changing them there and
-  // re-running the seed rotates the credentials.
-  const admin = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: { username: adminUsername, passwordHash: await hashPassword(adminPassword) },
-    create: {
-      email: adminEmail,
-      username: adminUsername,
-      name: "Store Admin",
-      role: "SUPER_ADMIN",
-      passwordHash: await hashPassword(adminPassword),
-    },
-  });
+  if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD)
+    throw new Error("Set ADMIN_USERNAME and ADMIN_PASSWORD in apps/bd/.env");
+  await syncStaffAccount();
+  const admin = await prisma.user.findUniqueOrThrow({ where: { email: env.ADMIN_EMAIL } });
 
   const university = await prisma.university.upsert({
     where: { slug: "northbridge" },
@@ -336,7 +323,7 @@ async function main() {
     });
   }
 
-  console.log(`Seed complete. Admin: ${adminEmail}  Product: /products/${slug}`);
+  console.log(`Seed complete. Admin: ${env.ADMIN_USERNAME}  Product: /products/${slug}`);
 }
 
 main()

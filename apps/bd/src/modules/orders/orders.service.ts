@@ -289,7 +289,7 @@ export async function checkout(req: Request, input: CheckoutInput): Promise<Orde
         );
         return created;
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted, timeout: 15_000 },
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
     return toOrderDto(order);
   } catch (err) {

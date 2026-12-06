@@ -5,6 +5,9 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { app, createUser } from "./helpers";
 import { prisma } from "../src/config/prisma";
 import { archive, storage } from "../src/storage/storage";
+
+/** Tests run outside production, so masters go to the local archive. */
+const masters = archive!;
 import { texturedGarmentGlb } from "./glb-fixtures";
 
 /** Model uploads are optimised: a lossless master is archived and a web copy is served. */
@@ -34,7 +37,7 @@ describe("model masters", () => {
     });
     const web = await storage.get(row.asset.storageKey);
     expect(web.length).toBe(dto.optimization.webBytes);
-    const master = await archive.get(row.masterKey!);
+    const master = await masters.get(row.masterKey!);
     expect(master.length).toBe(dto.optimization.masterBytes);
     expect(row.masterBytes).toBe(master.length);
 
@@ -73,7 +76,7 @@ describe("model masters", () => {
     // Same garment without its colourway: a different file, so a different master.
     const plain = await new NodeIO()
       .registerExtensions(ALL_EXTENSIONS)
-      .readBinary(await archive.get(first.masterKey!));
+      .readBinary(await masters.get(first.masterKey!));
     plain.getRoot().listTextures()[0]!.setName("renamed");
     const v2 = Buffer.from(
       await new NodeIO().registerExtensions(ALL_EXTENSIONS).writeBinary(plain),
@@ -85,7 +88,7 @@ describe("model masters", () => {
     expect(replaced.body.data.version).toBe(2);
     const second = await prisma.productModel.findUniqueOrThrow({ where: { id: first.id } });
     expect(second.masterKey).not.toBe(first.masterKey);
-    expect(await archive.exists(first.masterKey!)).toBe(true); // older masters are kept
+    expect(await masters.exists(first.masterKey!)).toBe(true); // older masters are kept
   });
 
   it("models uploaded before optimisation have no master", async () => {

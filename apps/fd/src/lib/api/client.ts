@@ -2,6 +2,23 @@ import type { ApiErrorBody, ApiErrorCode, PageMeta } from "@ums/shared";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4100/api";
 
+const SESSION_KEY = "ums.session";
+
+/**
+ * The session token from sign-in, sent as `Authorization: Bearer`. The API also sets a session
+ * cookie, but browsers do not send it when the store and the API are on different sites.
+ */
+export const sessionToken = {
+  get: () => (typeof window === "undefined" ? null : window.localStorage.getItem(SESSION_KEY)),
+  set: (token: string) => window.localStorage.setItem(SESSION_KEY, token),
+  clear: () => typeof window !== "undefined" && window.localStorage.removeItem(SESSION_KEY),
+};
+
+const authHeader = (): Record<string, string> => {
+  const token = sessionToken.get();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -53,8 +70,10 @@ async function raw<T>(
     res = await fetch(buildUrl(path, opts.query), {
       method: opts.method ?? "GET",
       credentials: "include",
-      headers:
-        opts.body !== undefined && !isForm ? { "Content-Type": "application/json" } : undefined,
+      headers: {
+        ...authHeader(),
+        ...(opts.body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
+      },
       body:
         opts.body === undefined
           ? undefined
@@ -112,6 +131,7 @@ export const api = {
       const xhr = new XMLHttpRequest();
       xhr.open(method, buildUrl(path));
       xhr.withCredentials = true;
+      for (const [k, v] of Object.entries(authHeader())) xhr.setRequestHeader(k, v);
       xhr.responseType = "json";
       xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
       xhr.upload.onload = () => onProgress?.(1);
@@ -140,7 +160,10 @@ export const api = {
     }),
   /** A file response (CSV export…): the body plus the server's suggested file name. */
   file: async (path: string, query?: RequestOptions["query"]) => {
-    const res = await fetch(buildUrl(path, query), { credentials: "include" }).catch(() => {
+    const res = await fetch(buildUrl(path, query), {
+      credentials: "include",
+      headers: authHeader(),
+    }).catch(() => {
       throw new ApiError(
         0,
         "INTERNAL",

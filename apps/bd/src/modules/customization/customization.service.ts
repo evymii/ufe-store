@@ -281,7 +281,7 @@ export async function check(productId: string): Promise<PublishCheck & { upToDat
  * pick it up on their next request (the public endpoint is ETag-revalidated, not cached).
  */
 export async function publish(req: Request, productId: string): Promise<ProductConfiguration> {
-  return prisma.$transaction((tx) => publishInTx(tx, req, productId), { timeout: 15_000 });
+  return prisma.$transaction((tx) => publishInTx(tx, req, productId));
 }
 
 /**

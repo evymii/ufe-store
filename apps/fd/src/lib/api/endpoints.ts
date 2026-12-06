@@ -1,4 +1,5 @@
 import type {
+  SessionDto,
   AdminHomeContentDto,
   AdminHomeSectionDto,
   HomeContentDto,
@@ -54,16 +55,24 @@ import type {
   ZoneDto,
   ZoneInput,
 } from "@ums/shared";
-import { api } from "./client";
+import { api, sessionToken } from "./client";
 
 /** Typed API surface. Query keys live next to the calls that use them. */
 
+/** Keeps the session token for later requests and hands the user to the caller. */
+const startSession = ({ token, ...user }: SessionDto): UserDto => {
+  sessionToken.set(token);
+  return user;
+};
+
 export const authApi = {
   me: () => api.get<UserDto | null>("/auth/me"),
-  login: (input: LoginInput) => api.post<UserDto>("/auth/login", input),
-  register: (input: RegisterInput) => api.post<UserDto>("/auth/register", input),
-  adminLogin: (input: AdminLoginInput) => api.post<UserDto>("/auth/admin/login", input),
-  logout: () => api.post<void>("/auth/logout"),
+  login: (input: LoginInput) => api.post<SessionDto>("/auth/login", input).then(startSession),
+  register: (input: RegisterInput) =>
+    api.post<SessionDto>("/auth/register", input).then(startSession),
+  adminLogin: (input: AdminLoginInput) =>
+    api.post<SessionDto>("/auth/admin/login", input).then(startSession),
+  logout: () => api.post<void>("/auth/logout").finally(sessionToken.clear),
 };
 
 /** Guest checkout — no account required. */
@@ -153,7 +162,8 @@ export const adminApi = {
   updateHomeSection: <K extends HomeSectionKey>(key: K, input: HomeSectionInput<K>) =>
     api.put<AdminHomeSectionDto<K>>(`/admin/content/home/${key}`, input),
   resetHomeSection: (key: HomeSectionKey) => api.delete(`/admin/content/home/${key}`),
-  uploadContentImage: (file: File) => api.post<SiteImageDto>("/admin/content/images", form({}, file)),
+  uploadContentImage: (file: File) =>
+    api.post<SiteImageDto>("/admin/content/images", form({}, file)),
   settings: () => api.get<StoreSettingsDto>("/admin/settings"),
   salesReport: (days: number) => api.get<SalesReportDto>("/admin/reports/sales", { days }),
   ordersCsv: (days: number) => api.file("/admin/orders/export.csv", { days }),

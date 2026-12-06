@@ -79,7 +79,7 @@ async function main() {
   const stock = Object.values(STOCK_SITE_IMAGES).map((s) => s.storageKey);
   await sweep("public", storage, new Set([...assets.map((a) => a.storageKey), ...stock]), opts);
 
-  if (process.argv.includes("--archive")) {
+  if (process.argv.includes("--archive") && archive) {
     const masters = await prisma.productModel.findMany({
       where: { masterKey: { not: null } },
       select: { masterKey: true },

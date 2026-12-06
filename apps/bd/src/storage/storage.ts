@@ -105,17 +105,20 @@ export const storage: StorageDriver =
     : diskStorage;
 
 /**
- * Private archive for lossless model masters: the R2 / S3 bucket when configured, else a local
- * folder outside the public asset root (so `/assets` never serves it).
+ * Private archive for lossless model masters: the R2 / S3 bucket when configured, a local folder
+ * outside the public asset root in development, or null when masters are not kept (production
+ * without a bucket).
  */
 export const archiveRoot = path.resolve(process.cwd(), env.ARCHIVE_DIR);
-export const archive: PrivateStorage =
-  archiveDriver === "s3"
-    ? new S3Storage({
-        endpoint: env.ARCHIVE_S3_ENDPOINT!,
-        bucket: env.ARCHIVE_S3_BUCKET!,
-        region: env.ARCHIVE_S3_REGION,
-        accessKeyId: env.ARCHIVE_S3_ACCESS_KEY_ID!,
-        secretAccessKey: env.ARCHIVE_S3_SECRET_ACCESS_KEY!,
-      })
-    : new LocalDiskStorage(archiveRoot, "");
+export const archive: PrivateStorage | null =
+  archiveDriver === "none"
+    ? null
+    : archiveDriver === "s3"
+      ? new S3Storage({
+          endpoint: env.ARCHIVE_S3_ENDPOINT!,
+          bucket: env.ARCHIVE_S3_BUCKET!,
+          region: env.ARCHIVE_S3_REGION,
+          accessKeyId: env.ARCHIVE_S3_ACCESS_KEY_ID!,
+          secretAccessKey: env.ARCHIVE_S3_SECRET_ACCESS_KEY!,
+        })
+      : new LocalDiskStorage(archiveRoot, "");

@@ -1,5 +1,8 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { PHOTO_PNG, signIn } from "./support/admin";
+
+/** Every step here writes to the database and reloads; allow for a remote one (Neon). */
+const expect = baseExpect.configure({ timeout: 20_000 });
 
 /**
  * The short admin path: one page to create a product (copying an existing product's 3D setup),

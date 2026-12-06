@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signIn } from "./support/admin";
 
 /**
  * End-to-end customer journeys against the running dev stack. Data-agnostic: uses the first
@@ -64,11 +65,7 @@ test("a club orders one design in two sizes, pays by transfer, staff fulfil it",
   expect(remembered).toContain("Санхүүгийн клуб");
 
   const admin = await (await browser.newContext()).newPage();
-  await admin.goto("/admin/orders");
-  await admin.waitForURL(/\/admin\/login/);
-  await admin.getByLabel("Username").fill("admin");
-  await admin.getByLabel("Password").fill(process.env.E2E_ADMIN_PASSWORD ?? "9876");
-  await admin.getByRole("button", { name: "Sign in" }).click();
+  await signIn(admin, "/admin/orders");
   await admin.getByText(number).first().click();
   // Staff see one print job for the size run.
   await expect(admin.getByText(/one print job for 3 pieces/)).toBeVisible();

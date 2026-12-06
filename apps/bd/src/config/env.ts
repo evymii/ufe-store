@@ -6,6 +6,7 @@ import { z } from "zod";
  */
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  /** Port to listen on; hosts that assign one (Render) set PORT instead. */
   API_PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
@@ -51,8 +52,13 @@ const envSchema = z.object({
   ARCHIVE_S3_REGION: z.string().default("auto"),
   /** Local directory for model masters when no archive bucket is configured (never served). */
   ARCHIVE_DIR: z.string().default("storage-archive"),
-  PAYMENT_SECRET_KEY: z.string().optional(),
-  PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+  /**
+   * The staff sign-in for /admin. Set both and the account follows them on every start, so
+   * changing them here (and restarting) changes the credentials.
+   */
+  ADMIN_USERNAME: z.string().trim().toLowerCase().min(1).max(80).optional(),
+  ADMIN_PASSWORD: z.string().min(1).max(128).optional(),
+  ADMIN_EMAIL: z.string().email().default("admin@university.test"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
 });
 
@@ -76,7 +82,7 @@ function loadEnv(): Env {
           message: `set all of ${ARCHIVE_S3_KEYS.join(", ")} or none`,
         });
     })
-    .safeParse(process.env);
+    .safeParse({ ...process.env, API_PORT: process.env.API_PORT ?? process.env.PORT });
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
     console.error(`Invalid environment configuration:\n${lines.join("\n")}`);
@@ -89,8 +95,13 @@ export const env = loadEnv();
 export const isProd = env.NODE_ENV === "production";
 export const storageDriver =
   env.STORAGE_DRIVER ?? (env.CLOUDINARY_URL && env.NODE_ENV !== "test" ? "cloudinary" : "local");
-/** Lossless model masters go to the S3-compatible bucket when configured, else the local disk. */
-export const archiveDriver = env.ARCHIVE_S3_BUCKET && env.NODE_ENV !== "test" ? "s3" : "local";
+/**
+ * Lossless model masters: the S3-compatible bucket when configured; otherwise the local disk in
+ * development and none in production (a host's disk does not survive redeploys, so the admin
+ * keeps the original files instead).
+ */
+export const archiveDriver: "s3" | "local" | "none" =
+  env.ARCHIVE_S3_BUCKET && env.NODE_ENV !== "test" ? "s3" : isProd ? "none" : "local";
 export const corsOrigins = env.CORS_ORIGINS.split(",")
   .map((o) => o.trim())
   .filter(Boolean);
