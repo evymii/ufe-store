@@ -13,17 +13,27 @@ export interface RegionOverlay {
   color?: string;
 }
 
+/** A point drawn on a mesh at a UV position (e.g. a placement spot). */
+export interface UvMarker {
+  meshName: string;
+  uv: [number, number];
+  active?: boolean;
+}
+
 interface Props {
   url: string;
   colorsByMesh?: Record<string, string>;
   highlight?: string[];
   regions?: RegionOverlay[];
   onMeshClick?: (name: string) => void;
+  /** Called with the clicked mesh and the UV under the pointer. */
+  onSurfacePick?: (meshName: string, uv: [number, number]) => void;
+  markers?: UvMarker[];
   showLabels?: boolean;
 }
 
-/** Transparent texture with filled rectangles at UV regions (canvas Y is flipped vs. V). */
-function regionTexture(regions: RegionOverlay[]) {
+/** Transparent texture with UV regions and markers drawn in (canvas Y is flipped vs. V). */
+function regionTexture(regions: RegionOverlay[], markers: UvMarker[]) {
   const size = 1024;
   const c = document.createElement("canvas");
   c.width = c.height = size;
@@ -39,6 +49,17 @@ function regionTexture(regions: RegionOverlay[]) {
     ctx.lineWidth = 6;
     ctx.strokeRect(x, y, w, h);
   }
+  for (const m of markers) {
+    const x = m.uv[0] * size;
+    const y = (1 - m.uv[1]) * size;
+    ctx.beginPath();
+    ctx.arc(x, y, m.active ? 30 : 24, 0, Math.PI * 2);
+    ctx.fillStyle = m.active ? "#F59E0B" : "#1F3FA8";
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.stroke();
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -50,6 +71,8 @@ function Model({
   highlight,
   regions,
   onMeshClick,
+  onSurfacePick,
+  markers,
   hovered,
   setHovered,
 }: Props & { hovered: string | null; setHovered: (name: string | null) => void }) {
@@ -80,10 +103,20 @@ function Model({
   }, [scene]);
 
   const overlays = useMemo(() => {
-    const byMesh = new Map<string, RegionOverlay[]>();
-    for (const r of regions ?? []) byMesh.set(r.meshName, [...(byMesh.get(r.meshName) ?? []), r]);
-    return new Map([...byMesh].map(([k, v]) => [k, regionTexture(v)]));
-  }, [regions]);
+    const names = new Set([
+      ...(regions ?? []).map((r) => r.meshName),
+      ...(markers ?? []).map((m) => m.meshName),
+    ]);
+    return new Map(
+      [...names].map((name) => [
+        name,
+        regionTexture(
+          (regions ?? []).filter((r) => r.meshName === name),
+          (markers ?? []).filter((m) => m.meshName === name),
+        ),
+      ]),
+    );
+  }, [regions, markers]);
   useEffect(() => () => overlays.forEach((t) => t.dispose()), [overlays]);
 
   return (
@@ -104,6 +137,7 @@ function Model({
                 onClick={(e: ThreeEvent<MouseEvent>) => {
                   e.stopPropagation();
                   onMeshClick?.(m.name);
+                  if (onSurfacePick && e.uv) onSurfacePick(m.name, [e.uv.x, e.uv.y]);
                 }}
               >
                 <meshStandardMaterial
@@ -140,7 +174,7 @@ export function ModelViewer(props: Props) {
   return (
     <div className="relative size-full min-h-72 overflow-hidden rounded-xl bg-canvas">
       {props.showLabels && hovered && (
-        <span className="pointer-events-none absolute top-3 left-3 z-10 rounded bg-neutral-900 px-2 py-0.5 text-xs text-white">
+        <span className="pointer-events-none absolute top-3 left-3 z-10 rounded bg-inverse px-2 py-0.5 text-xs text-fg-inverse">
           {hovered}
         </span>
       )}

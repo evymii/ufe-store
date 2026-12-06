@@ -1,9 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import {
+  anchorSchema,
   DEFAULT_LIMITS,
   DEFAULT_TOOLS,
   customizationLimitsSchema,
   editorToolsSchema,
+  type ConfiguredAnchor,
   type ConfiguredRegion,
   type CustomizationLimits,
   type EditorTools,
@@ -37,6 +39,14 @@ export type DraftRow = Prisma.ProductGetPayload<{ include: typeof draftInclude }
 export function readTools(json: unknown): EditorTools {
   const r = editorToolsSchema.safeParse(json);
   return r.success ? r.data : DEFAULT_TOOLS;
+}
+/** A region's stored spots; malformed entries (never written by the API) are dropped. */
+export function readAnchors(json: unknown): ConfiguredAnchor[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((a) => {
+    const r = anchorSchema.safeParse(a);
+    return r.success ? [r.data] : [];
+  });
 }
 export function readLimits(json: unknown): CustomizationLimits {
   const r = customizationLimitsSchema.safeParse(json);
@@ -155,6 +165,7 @@ export function buildFromDraft(p: DraftRow): Candidate {
   const regions: ConfiguredRegion[] = p.regions.map((r) => {
     if (model && !meshNames.has(r.meshName))
       errors.push(`Region “${r.label}” targets mesh “${r.meshName}” which is not in the model`);
+    const anchors = readAnchors(r.anchors);
     return {
       id: r.id,
       key: r.key,
@@ -166,6 +177,8 @@ export function buildFromDraft(p: DraftRow): Candidate {
         (t): t is "logo" | "text" => t === "logo" || t === "text",
       ),
       maxElements: r.maxElements,
+      // Only written when set, so snapshots without spots stay byte-identical to older ones.
+      ...(anchors.length ? { anchors } : {}),
     };
   });
 

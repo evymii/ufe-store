@@ -47,15 +47,15 @@ export function ColorsPage() {
       {q.data?.length === 0 && <EmptyState>No colours yet.</EmptyState>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {q.data?.map((c) => (
-          <div key={c.id} className="overflow-hidden rounded-xl border bg-white">
+          <div key={c.id} className="overflow-hidden rounded-lg border border-line bg-surface">
             <div className="h-20" style={{ backgroundColor: c.hex }} />
             <div className="space-y-2 p-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate font-medium">{c.name}</p>
                 <StatusBadge status={c.status} />
               </div>
-              <p className="font-mono text-xs text-neutral-500">{c.hex}</p>
-              <p className="text-[11px] text-neutral-400">
+              <p className="font-mono text-xs text-fg-secondary">{c.hex}</p>
+              <p className="text-[11px] text-fg-tertiary">
                 {c.usage.products} products · {c.usage.zones} zones · {c.usage.logos} logos
               </p>
               <div className="flex justify-end">
@@ -147,7 +147,7 @@ function ColorDialog({ color, onClose }: { color: AdminColor | null; onClose: ()
                 className="font-mono"
               />
             </div>
-            {!valid && <p className="text-xs text-red-600">Use a 6-digit hex like #1A2B3C</p>}
+            {!valid && <p className="text-xs text-danger">Use a 6-digit hex like #1A2B3C</p>}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="col-status">Status</Label>

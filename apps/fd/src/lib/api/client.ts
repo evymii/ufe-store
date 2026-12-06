@@ -98,4 +98,64 @@ export const api = {
   patch: <T>(path: string, body?: unknown) =>
     raw<T>(path, { method: "PATCH", body }).then((r) => r.data),
   delete: (path: string) => raw<void>(path, { method: "DELETE" }).then(() => undefined),
+  /**
+   * A multipart upload with progress (0–1) for large files. fetch() cannot report upload
+   * progress, so this one request goes through XMLHttpRequest; responses and errors match `raw`.
+   */
+  upload: <T>(
+    method: "POST" | "PUT",
+    path: string,
+    body: FormData,
+    onProgress?: (fraction: number) => void,
+  ) =>
+    new Promise<T>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open(method, buildUrl(path));
+      xhr.withCredentials = true;
+      xhr.responseType = "json";
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+      xhr.upload.onload = () => onProgress?.(1);
+      xhr.onload = () => {
+        const json = xhr.response as ({ data: T } & Partial<ApiErrorBody>) | null;
+        if (xhr.status >= 200 && xhr.status < 300 && json) return resolve(json.data);
+        const e = json?.error;
+        reject(
+          new ApiError(
+            xhr.status,
+            e?.code ?? "INTERNAL",
+            e?.message ?? `Request failed (${xhr.status})`,
+            e?.details,
+          ),
+        );
+      };
+      xhr.onerror = () =>
+        reject(
+          new ApiError(
+            0,
+            "INTERNAL",
+            "Cannot reach the server. Check your connection and try again.",
+          ),
+        );
+      xhr.send(body);
+    }),
+  /** A file response (CSV export…): the body plus the server's suggested file name. */
+  file: async (path: string, query?: RequestOptions["query"]) => {
+    const res = await fetch(buildUrl(path, query), { credentials: "include" }).catch(() => {
+      throw new ApiError(
+        0,
+        "INTERNAL",
+        "Cannot reach the server. Check your connection and try again.",
+      );
+    });
+    if (!res.ok) {
+      const e = ((await res.json().catch(() => null)) as Partial<ApiErrorBody> | null)?.error;
+      throw new ApiError(
+        res.status,
+        e?.code ?? "INTERNAL",
+        e?.message ?? `Request failed (${res.status})`,
+      );
+    }
+    const name = /filename="?([^";]+)"?/.exec(res.headers.get("content-disposition") ?? "")?.[1];
+    return { blob: await res.blob(), fileName: name ?? "download" };
+  },
 };

@@ -17,6 +17,8 @@ import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 export interface Motion {
   gsap: typeof GsapType;
   ScrollTrigger: typeof ScrollTriggerType;
+  /** Smooth-scrolls the page (through Lenis) to an absolute scroll position. */
+  scrollTo: (y: number) => void;
 }
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
@@ -67,7 +69,7 @@ export function ScrollMotion({ children }: { children: ReactNode }) {
       const tick = (time: number) => lenis.raf(time * 1000);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
-      setMotion({ gsap, ScrollTrigger });
+      setMotion({ gsap, ScrollTrigger, scrollTo: (y) => lenis.scrollTo(y) });
       cleanup = () => {
         gsap.ticker.remove(tick);
         lenis.destroy();
@@ -114,6 +116,12 @@ export function useScrollScene(
     };
   }, [motion, scope, ...deps]);
 }
+
+/**
+ * ScrollTrigger start for pinned scenes: pin just below the sticky site header, so nothing is
+ * covered. Pair it with the `h-below-header` utility so the pinned scene fills the rest.
+ */
+export const pinBelowHeader = () => `top ${document.querySelector("header")?.offsetHeight ?? 0}`;
 
 /** Fade-up reveal for every `[data-reveal]` inside the section (section h "simple reveals"). */
 export function useReveal(scope: RefObject<HTMLElement | null>) {

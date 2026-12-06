@@ -61,23 +61,40 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
           <ProductImage product={product} className="transition duration-500 hover:scale-[1.03]" />
         </Link>
         {flags.wishlist && <WishlistButton product={product} />}
-        {product.customizable && (
-          <Badge variant="tag" className="absolute bottom-3 left-3">
-            {t.product.tag3d}
-          </Badge>
-        )}
-        {!product.inStock && (
-          <Badge variant="tag" className="absolute bottom-3 left-3 text-danger">
-            {t.product.soldOut}
-          </Badge>
-        )}
+        <div className="absolute bottom-3 left-3 flex gap-1.5">
+          {product.compareAtPrice !== null && product.inStock && (
+            <Badge variant="tag" className="bg-danger text-fg-inverse">
+              {t.product.sale}
+            </Badge>
+          )}
+          {!product.inStock ? (
+            <Badge variant="tag" className="text-danger">
+              {t.product.soldOut}
+            </Badge>
+          ) : (
+            product.customizable && <Badge variant="tag">{t.product.tag3d}</Badge>
+          )}
+        </div>
       </div>
       <div className="flex items-start gap-2">
         <Link href={href} className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="type-label-l truncate text-fg">{product.name}</span>
-          <span className="type-body-m text-fg-secondary tabular-nums">
-            {formatMoney(product.basePrice, product.currency)}
+          <span className="type-body-m flex items-baseline gap-2 tabular-nums">
+            <span className={product.compareAtPrice !== null ? "text-danger" : "text-fg-secondary"}>
+              {formatMoney(product.basePrice, product.currency)}
+            </span>
+            {product.compareAtPrice !== null && (
+              <s
+                className="type-body-s text-fg-tertiary"
+                aria-label={t.product.wasPrice(
+                  formatMoney(product.compareAtPrice, product.currency),
+                )}
+              >
+                {formatMoney(product.compareAtPrice, product.currency)}
+              </s>
+            )}
           </span>
+          {product.colors.length > 1 && <ColorDots colors={product.colors} />}
         </Link>
         {/* Size is chosen on the product page, so "quick add" opens it. */}
         <Link
@@ -98,5 +115,29 @@ export function ProductCardSkeleton() {
       <div className="aspect-[296/340] animate-pulse rounded-lg bg-canvas" />
       <div className="h-5 w-2/3 animate-pulse rounded-sm bg-canvas" />
     </div>
+  );
+}
+
+const MAX_DOTS = 5;
+
+/** The garment colours on offer, as small dots (names for screen readers and on hover). */
+function ColorDots({ colors }: { colors: ProductSummaryDto["colors"] }) {
+  const names = colors.map((c) => c.name).join(", ");
+  return (
+    <span className="flex items-center gap-1" aria-label={t.product.colors(names)} title={names}>
+      {colors.slice(0, MAX_DOTS).map((c) => (
+        <span
+          key={c.id}
+          aria-hidden
+          className="size-3 rounded-full ring-1 ring-fg/15 ring-inset"
+          style={{ backgroundColor: c.hex }}
+        />
+      ))}
+      {colors.length > MAX_DOTS && (
+        <span aria-hidden className="type-body-s text-fg-tertiary">
+          {t.product.moreColors(colors.length - MAX_DOTS)}
+        </span>
+      )}
+    </span>
   );
 }

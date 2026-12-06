@@ -183,12 +183,14 @@ export async function storeAsset(params: {
   const checksum = createHash("sha256").update(buffer).digest("hex");
   const storageKey = `${params.kind.toLowerCase()}s/${checksum.slice(0, 2)}/${checksum}${detected.ext}`;
 
-  const existing = await prisma.asset.findUnique({ where: { storageKey } });
-  if (existing) return existing;
-
+  // Content-addressed: the same bytes always map to the same key. Restore the file if a row
+  // outlived it (storage reset, restored database) before reusing the row.
   if (!(await storage.exists(storageKey))) {
     await storage.put(storageKey, buffer, detected.mimeType);
   }
+  const existing = await prisma.asset.findUnique({ where: { storageKey } });
+  if (existing) return existing;
+
   try {
     return await prisma.asset.create({
       data: {

@@ -6,7 +6,7 @@ export const instant = false;
 
 export default function Page({ params }: PageProps<"/admin/orders/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-neutral-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-fg-secondary">Loading…</p>}>
       {params.then(({ id }) => (
         <OrderDetailPage id={id} />
       ))}

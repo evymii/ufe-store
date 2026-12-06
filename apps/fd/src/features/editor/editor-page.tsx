@@ -1,6 +1,5 @@
 "use client";
 
-import { AddToCartButton } from "./add-to-cart-dialog";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -10,30 +9,38 @@ import {
   ArrowLeft,
   Check,
   CloudOff,
-  Image as ImageIcon,
   Layers,
   Loader2,
+  Minus,
+  Move,
+  MousePointerClick,
   Palette,
+  PanelLeftClose,
+  Pencil,
+  Plus,
   Redo2,
-  Save,
+  RotateCw,
+  Shield,
   Type,
   Undo2,
 } from "lucide-react";
 import {
   createEmptyDesign,
+  formatMoney,
   type CameraView,
   type DesignDocument,
   type ProductConfiguration,
 } from "@ums/shared";
+import { t } from "@/i18n";
 import { zoneColorsFor } from "@/features/products/garment-colors";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { routes } from "@/lib/routes";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { designsApi, storeApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
-import { useEditorStore } from "./state/editor-store";
+import { useEditorStore, useViewStore } from "./state/editor-store";
 import { clearDraft, readDraft, type LocalDraft } from "./state/persistence";
 import { useDesignPersistence } from "./state/use-design-persistence";
 import { useEditorShortcuts } from "./state/use-editor-shortcuts";
@@ -42,6 +49,13 @@ import { LogosPanel } from "./panels/logos-panel";
 import { TextPanel } from "./panels/text-panel";
 import { LayersPanel } from "./panels/layers-panel";
 import { Inspector } from "./panels/inspector";
+import { OrderSheet } from "./order-sheet";
+import {
+  studioTargetProps,
+  useSignalStudioReady,
+} from "@/features/studio-transition/studio-transition";
+
+const E = t.editor;
 
 // WebGL is client-only and heavy: lazy-load the viewport.
 const EditorViewport = dynamic(
@@ -49,8 +63,8 @@ const EditorViewport = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="grid h-full place-items-center text-sm text-neutral-500">
-        Preparing 3D editor…
+      <div className="type-body-s grid h-full place-items-center text-fg-secondary">
+        {E.loading}
       </div>
     ),
   },
@@ -117,6 +131,7 @@ export function EditorPage({
   const query = useEditorData(productKey, designId);
   const ready = useEditorStore((s) => s.config !== null && s.doc !== null);
   const [recoveryDismissed, setRecoveryDismissed] = useState(false);
+  useSignalStudioReady(query.isError || (!!query.data && ready));
   // Checked per editor visit (not cached with the query) — e.g. after a sign-in round-trip.
   const foundRecovery = useMemo(
     () =>
@@ -145,37 +160,37 @@ export function EditorPage({
     const notFound = err instanceof ApiError && err.status === 404;
     const unauth = err instanceof ApiError && err.status === 401;
     return (
-      <div className="grid min-h-dvh place-items-center p-6 text-center">
+      <div className="grid min-h-dvh place-items-center bg-page p-6 text-center">
         <div className="max-w-sm space-y-4">
-          <h1 className="text-xl font-semibold">
+          <h1 className="type-heading-m">
             {unauth
-              ? "Sign in to open this design"
+              ? E.errors.signInTitle
               : notFound
-                ? "This product can’t be customised"
-                : "Something went wrong"}
+                ? E.errors.notFoundTitle
+                : E.errors.genericTitle}
           </h1>
-          <p className="text-sm text-neutral-500">
+          <p className="type-body-s text-fg-secondary">
             {unauth
-              ? "Saved designs are private to your account."
+              ? E.errors.signInBody
               : notFound
-                ? "It may not be published yet, or the design was removed."
+                ? E.errors.notFoundBody
                 : (err as Error).message}
           </p>
           <div className="flex justify-center gap-2">
             {unauth ? (
               <Link
                 className={buttonVariants()}
-                href={`/login?next=${encodeURIComponent(`/editor/${productKey}?design=${designId}`)}`}
+                href={routes.signIn(routes.editor(productKey, { design: designId ?? undefined }))}
               >
-                Sign in
+                {E.errors.signIn}
               </Link>
             ) : (
               <Button variant="outline" onClick={() => query.refetch()}>
-                Try again
+                {E.errors.retry}
               </Button>
             )}
-            <Link className={buttonVariants({ variant: "ghost" })} href="/shop">
-              Back to shop
+            <Link className={buttonVariants({ variant: "ghost" })} href={routes.shop()}>
+              {E.errors.backToShop}
             </Link>
           </div>
         </div>
@@ -200,7 +215,7 @@ export function EditorPage({
           );
         useEditorStore.setState({ dirty: true, design: recovery.design });
         setRecoveryDismissed(true);
-        toast.success("Recovered your unsaved changes");
+        toast.success(E.recovery.restored);
       }}
       onDiscardRecovery={() => {
         clearDraft(productKey);
@@ -212,15 +227,15 @@ export function EditorPage({
 
 function EditorSkeleton() {
   return (
-    <div className="flex h-dvh flex-col">
-      <div className="h-14 border-b" />
+    <div className="flex h-dvh flex-col bg-page">
+      <div className="h-14 border-b border-line" />
       <div className="flex flex-1">
-        <div className="hidden w-80 space-y-3 border-r p-4 md:block">
-          <Skeleton className="h-9 w-full" />
+        <div className="hidden w-[26rem] space-y-3 border-r border-line p-6 md:block">
+          <Skeleton className="h-8 w-32" />
           <Skeleton className="h-40 w-full" />
         </div>
-        <div className="grid flex-1 place-items-center bg-canvas text-sm text-neutral-500">
-          Loading product configuration…
+        <div className="type-body-s grid flex-1 place-items-center bg-canvas text-fg-secondary">
+          {E.loadingConfig}
         </div>
       </div>
     </div>
@@ -228,10 +243,10 @@ function EditorSkeleton() {
 }
 
 const TOOLS: { key: Tool; label: string; icon: typeof Palette }[] = [
-  { key: "colors", label: "Colours", icon: Palette },
-  { key: "logos", label: "Logos", icon: ImageIcon },
-  { key: "text", label: "Text", icon: Type },
-  { key: "layers", label: "Layers", icon: Layers },
+  { key: "colors", label: E.tools.colors, icon: Palette },
+  { key: "logos", label: E.tools.logos, icon: Shield },
+  { key: "text", label: E.tools.text, icon: Type },
+  { key: "layers", label: E.tools.layers, icon: Layers },
 ];
 
 function EditorWorkspace({
@@ -247,30 +262,33 @@ function EditorWorkspace({
 }) {
   const config = useEditorStore((s) => s.config)!;
   const selectedId = useEditorStore((s) => s.selectedId);
-  const canUndo = useEditorStore((s) => s.past.length > 0);
-  const canRedo = useEditorStore((s) => s.future.length > 0);
   const notice = useEditorStore((s) => s.notice);
-  const elementCount = useEditorStore((s) => s.doc?.elements.length ?? 0);
   const { save, signedIn } = useDesignPersistence(productKey);
   // Panels are mounted once for the active layout (not hidden copies).
   const isMd = useMediaQuery("(min-width: 768px)", true);
   const isLg = useMediaQuery("(min-width: 1024px)", true);
   useEditorShortcuts(() => void save());
+  const [orderOpen, setOrderOpen] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(true);
 
   const enabledTools = useMemo(
     () =>
       TOOLS.filter(
-        (t) =>
-          t.key === "layers" ||
-          (t.key === "colors"
+        (tl) =>
+          tl.key === "layers" ||
+          (tl.key === "colors"
             ? config.tools.colors
-            : t.key === "logos"
+            : tl.key === "logos"
               ? config.tools.logos
               : config.tools.text),
       ),
     [config.tools],
   );
   const [tool, setTool] = useState<Tool>(enabledTools[0]?.key ?? "layers");
+  const pickTool = (k: Tool) => {
+    setTool(k);
+    setPanelOpen(true);
+  };
 
   useEffect(() => {
     if (!notice) return;
@@ -286,115 +304,168 @@ function EditorWorkspace({
       {tool === "layers" && <LayersPanel />}
     </>
   );
+  const orderSheet = <OrderSheet open={orderOpen} onOpenChange={setOrderOpen} />;
+
+  if (!isMd)
+    return (
+      <div className="flex h-dvh flex-col overflow-hidden bg-page text-fg">
+        <TopBar productKey={productKey} onSave={() => void save()} signedIn={signedIn} compact />
+        {recovery && (
+          <RecoveryBar recovery={recovery} onRecover={onRecover} onDiscard={onDiscardRecovery} />
+        )}
+        <main {...studioTargetProps} className="relative min-h-0 flex-1 bg-canvas">
+          <EditorViewport config={config} />
+          <CameraBar className="bottom-3" />
+        </main>
+        <section
+          className="flex max-h-[42dvh] min-h-0 flex-col rounded-t-2xl border-t border-line bg-surface shadow-[0_-8px_24px_rgb(14_16_20/0.06)]"
+          aria-label={selectedId ? E.inspector.eyebrow : TOOLS.find((x) => x.key === tool)?.label}
+        >
+          <span
+            aria-hidden
+            className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong"
+          />
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {selectedId ? <Inspector /> : panel}
+          </div>
+          <SummaryBar onAdd={() => setOrderOpen(true)} />
+        </section>
+        <nav className="grid shrink-0 grid-cols-4 gap-1 border-t border-line bg-surface p-1.5">
+          {enabledTools.map((tl) => (
+            <ToolButton
+              key={tl.key}
+              tool={tl}
+              active={tool === tl.key && !selectedId}
+              onClick={() => {
+                pickTool(tl.key);
+                useEditorStore.getState().select(null);
+              }}
+            />
+          ))}
+        </nav>
+        {orderSheet}
+      </div>
+    );
+
+  // Tablets keep the inspector in the side panel; desktops float it over the canvas (Figma).
+  const inspectorInPanel = !!selectedId && !isLg;
+  const current = TOOLS.find((x) => x.key === tool)!;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-white text-neutral-900">
-      <TopBar
-        productKey={productKey}
-        canUndo={canUndo}
-        canRedo={canRedo}
-        onSave={() => void save()}
-        signedIn={signedIn}
-      />
-
+    <div className="flex h-dvh flex-col overflow-hidden bg-page text-fg">
+      <TopBar productKey={productKey} onSave={() => void save()} signedIn={signedIn} />
       {recovery && (
-        <div
-          className="flex flex-wrap items-center gap-3 border-b bg-amber-50 px-4 py-2 text-sm text-amber-900"
-          role="status"
+        <RecoveryBar recovery={recovery} onRecover={onRecover} onDiscard={onDiscardRecovery} />
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        <nav
+          className="flex w-22 shrink-0 flex-col items-center gap-2 border-r border-line py-4"
+          aria-label={E.tools.label}
         >
-          <span>You have unsaved changes from {new Date(recovery.savedAt).toLocaleString()}.</span>
-          <Button size="sm" onClick={onRecover}>
-            Restore
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onDiscardRecovery}>
-            Discard
-          </Button>
-        </div>
-      )}
+          {enabledTools.map((tl) => (
+            <ToolButton
+              key={tl.key}
+              tool={tl}
+              active={tool === tl.key && panelOpen}
+              onClick={() =>
+                tool === tl.key && panelOpen ? setPanelOpen(false) : pickTool(tl.key)
+              }
+            />
+          ))}
+        </nav>
 
-      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        {/* Tool rail + panel (tablet/desktop) */}
-        {isMd && (
-          <aside className="flex w-[22rem] shrink-0 border-r">
-            <nav
-              className="flex w-16 flex-col items-center gap-1 border-r py-3"
-              aria-label="Editor tools"
-            >
-              {enabledTools.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setTool(t.key)}
-                  aria-pressed={tool === t.key}
-                  className={cn(
-                    "flex w-12 flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-medium transition",
-                    tool === t.key
-                      ? "bg-neutral-900 text-white"
-                      : "text-neutral-500 hover:bg-neutral-100",
-                  )}
-                >
-                  <t.icon className="size-4" />
-                  {t.label}
-                  {t.key === "layers" && elementCount > 0 && (
-                    <span className="sr-only">({elementCount})</span>
-                  )}
-                </button>
-              ))}
-            </nav>
-            <div className="min-w-0 flex-1 overflow-y-auto p-4">{panel}</div>
+        {(panelOpen || inspectorInPanel) && (
+          <aside className="w-85 shrink-0 overflow-y-auto border-r border-line px-6 py-6">
+            {inspectorInPanel ? (
+              <Inspector />
+            ) : (
+              <>
+                <header className="mb-6 flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <h2 className="type-heading-m">{E.panels[current.key].title}</h2>
+                    <p className="type-body-s text-fg-secondary">{E.panels[current.key].lead}</p>
+                  </div>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={E.panels.collapse}
+                    onClick={() => setPanelOpen(false)}
+                  >
+                    <PanelLeftClose />
+                  </Button>
+                </header>
+                {panel}
+              </>
+            )}
           </aside>
         )}
 
-        {/* Viewport */}
-        <main className="relative min-h-[50dvh] min-w-0 flex-1 bg-canvas md:min-h-0">
+        <main {...studioTargetProps} className="relative min-w-0 flex-1 bg-canvas">
           <EditorViewport config={config} />
-          <CameraBar />
-          <div className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-white/80 px-3 py-1 text-[11px] text-neutral-500 backdrop-blur">
-            {elementCount}/{config.limits.maxElements} layers
-          </div>
+          <CanvasHint />
+          {selectedId && isLg && (
+            <div className="absolute top-6 right-6 max-h-[calc(100%-15rem)] w-90 overflow-y-auto rounded-2xl bg-surface p-5 shadow-lg">
+              <Inspector />
+            </div>
+          )}
+          <ZoomControl />
+          <CameraBar className="bottom-6" />
+          <SummaryCard onAdd={() => setOrderOpen(true)} />
         </main>
-
-        {/* Inspector (desktop) */}
-        {selectedId && isLg && (
-          <aside className="w-80 shrink-0 overflow-y-auto border-l p-4">
-            <Inspector />
-          </aside>
-        )}
-
-        {/* Mobile panel */}
-        {!isMd && (
-          <div className="flex max-h-[45dvh] min-h-0 flex-col border-t">
-            <div className="flex shrink-0 border-b">
-              {enabledTools.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => {
-                    setTool(t.key);
-                    useEditorStore.getState().select(null);
-                  }}
-                  className={cn(
-                    "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px]",
-                    tool === t.key && !selectedId ? "text-neutral-900" : "text-neutral-400",
-                  )}
-                >
-                  <t.icon className="size-4" />
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              {selectedId ? <Inspector /> : panel}
-            </div>
-          </div>
-        )}
       </div>
-      {/* Tablet: inspector below the viewport */}
-      {selectedId && isMd && !isLg && (
-        <div className="max-h-[40dvh] overflow-y-auto border-t p-4">
-          <Inspector />
-        </div>
+      {orderSheet}
+    </div>
+  );
+}
+
+function ToolButton({
+  tool,
+  active,
+  onClick,
+}: {
+  tool: (typeof TOOLS)[number];
+  active: boolean;
+  onClick: () => void;
+}) {
+  const Icon = tool.icon;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        "type-label-s flex w-18 flex-col items-center gap-1.5 rounded-xl py-3 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+        active ? "bg-brand-tint text-fg-brand" : "text-fg-secondary hover:bg-canvas",
       )}
+    >
+      <Icon className="size-5" />
+      {tool.label}
+    </button>
+  );
+}
+
+function RecoveryBar({
+  recovery,
+  onRecover,
+  onDiscard,
+}: {
+  recovery: LocalDraft;
+  onRecover: () => void;
+  onDiscard: () => void;
+}) {
+  return (
+    <div
+      className="type-body-s flex flex-wrap items-center gap-3 border-b border-line bg-warning/10 px-4 py-2 text-fg"
+      role="status"
+    >
+      <span>{E.recovery.found(new Date(recovery.savedAt).toLocaleString("mn-MN"))}</span>
+      <Button size="sm" onClick={onRecover}>
+        {E.recovery.restore}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={onDiscard}>
+        {E.recovery.discard}
+      </Button>
     </div>
   );
 }
@@ -402,31 +473,29 @@ function EditorWorkspace({
 function SaveStatus({ signedIn }: { signedIn: boolean }) {
   const save = useEditorStore((s) => s.save);
   const dirty = useEditorStore((s) => s.dirty);
+  const base = "type-body-s flex items-center gap-1.5";
   if (save.status === "saving")
     return (
-      <span className="flex items-center gap-1.5 text-xs text-neutral-500">
-        <Loader2 className="size-3.5 animate-spin" /> Saving…
+      <span className={cn(base, "text-fg-secondary")}>
+        <Loader2 className="size-3.5 animate-spin" /> {E.top.saving}
       </span>
     );
   if (save.status === "error")
     return (
-      <span
-        className="flex max-w-56 items-center gap-1.5 truncate text-xs text-red-600"
-        title={save.message}
-      >
+      <span className={cn(base, "max-w-56 truncate text-danger")} title={save.message}>
         <CloudOff className="size-3.5 shrink-0" /> {save.message}
       </span>
     );
   if (dirty)
     return (
-      <span className="text-xs text-neutral-500">
-        {signedIn ? "Unsaved changes" : "Kept on this device · sign in to save"}
+      <span className={cn(base, "text-fg-secondary")}>
+        {signedIn ? E.top.unsaved : E.top.keptOnDevice}
       </span>
     );
   if (save.status === "saved")
     return (
-      <span className="flex items-center gap-1.5 text-xs text-emerald-700">
-        <Check className="size-3.5" /> Saved
+      <span className={cn(base, "text-fg-secondary")}>
+        <Check className="size-3.5 text-success" /> {E.top.saved}
       </span>
     );
   return null;
@@ -434,111 +503,239 @@ function SaveStatus({ signedIn }: { signedIn: boolean }) {
 
 function TopBar({
   productKey,
-  canUndo,
-  canRedo,
   onSave,
   signedIn,
+  compact = false,
 }: {
   productKey: string;
-  canUndo: boolean;
-  canRedo: boolean;
   onSave: () => void;
   signedIn: boolean;
+  compact?: boolean;
 }) {
   const config = useEditorStore((s) => s.config)!;
   const design = useEditorStore((s) => s.design);
   const saving = useEditorStore((s) => s.save.status === "saving");
+  const canUndo = useEditorStore((s) => s.past.length > 0);
+  const canRedo = useEditorStore((s) => s.future.length > 0);
   const { undo, redo, setDesign } = useEditorStore.getState();
 
+  const history = (
+    <div className="flex items-center gap-1">
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={E.top.undo}
+        title={E.top.undo}
+        disabled={!canUndo}
+        onClick={undo}
+      >
+        <Undo2 />
+      </Button>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={E.top.redo}
+        title={E.top.redo}
+        disabled={!canRedo}
+        onClick={redo}
+      >
+        <Redo2 />
+      </Button>
+    </div>
+  );
+
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3">
+    <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 md:px-4">
       <Link
         className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
-        aria-label="Back to product"
-        href={`/products/${config.productSlug}`}
+        aria-label={E.top.back}
+        href={routes.product(config.productSlug)}
       >
         <ArrowLeft />
       </Link>
-      <div className="min-w-0">
-        <p className="truncate text-[11px] uppercase tracking-wider text-neutral-400">
-          {config.productName}
-        </p>
-        <Input
-          aria-label="Design name"
-          value={design.name}
-          maxLength={80}
-          onChange={(e) => {
-            setDesign({ ...design, name: e.target.value });
-            useEditorStore.setState({ dirty: true });
-          }}
-          className="h-6 w-44 border-transparent px-0 text-sm font-medium shadow-none focus-visible:border-neutral-300 focus-visible:px-1 sm:w-64"
-        />
+      <div className={cn("flex min-w-0 gap-x-3", compact ? "flex-col" : "items-center")}>
+        <label className="group flex min-w-0 items-center gap-1.5">
+          <input
+            aria-label={E.top.designName}
+            value={design.name}
+            maxLength={80}
+            onChange={(e) => {
+              setDesign({ ...design, name: e.target.value });
+              useEditorStore.setState({ dirty: true });
+            }}
+            className={cn(
+              "min-w-0 truncate rounded bg-transparent outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+              compact ? "type-label-l w-44" : "type-heading-s w-80",
+            )}
+          />
+          {!compact && <Pencil className="size-4 shrink-0 text-fg-tertiary" aria-hidden />}
+        </label>
+        <SaveStatus signedIn={signedIn} />
       </div>
-      <div className="ml-auto flex items-center gap-1">
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Undo"
-          title="Undo (⌘Z)"
-          disabled={!canUndo}
-          onClick={undo}
-        >
-          <Undo2 />
-        </Button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label="Redo"
-          title="Redo (⇧⌘Z)"
-          disabled={!canRedo}
-          onClick={redo}
-        >
-          <Redo2 />
-        </Button>
-        <div className="mx-2 hidden sm:block">
-          <SaveStatus signedIn={signedIn} />
-        </div>
-        <AddToCartButton />
-        <Button
-          size="sm"
-          variant={signedIn ? "default" : "ghost"}
-          aria-label={signedIn ? "Save" : "Sign in to save"}
-          onClick={onSave}
-          disabled={saving || !design.name.trim()}
-          data-product={productKey}
-        >
-          <Save /> {signedIn ? "Save" : <span className="hidden sm:inline">Sign in to save</span>}
-        </Button>
-      </div>
+      {compact ? (
+        <div className="ml-auto">{history}</div>
+      ) : (
+        <>
+          <div className="absolute left-1/2 -translate-x-1/2">{history}</div>
+          <Button
+            className="ml-auto"
+            variant="outline"
+            onClick={onSave}
+            disabled={saving || !design.name.trim()}
+            data-product={productKey}
+          >
+            {signedIn ? E.top.save : E.top.signInToSave}
+          </Button>
+        </>
+      )}
     </header>
   );
 }
 
-const VIEWS: { key: CameraView; label: string }[] = [
-  { key: "front", label: "Front" },
-  { key: "back", label: "Back" },
-  { key: "left", label: "Left" },
-  { key: "right", label: "Right" },
-];
+function CanvasHint() {
+  const mode = useEditorStore((s) => s.interaction.mode);
+  const selected = useEditorStore((s) => !!s.selectedId);
+  const [Icon, text] =
+    mode === "placing"
+      ? [MousePointerClick, E.hints.placing]
+      : selected
+        ? [Move, E.hints.selected]
+        : [RotateCw, E.hints.orbit];
+  return (
+    <p className="type-body-s pointer-events-none absolute top-6 left-6 flex h-9 items-center gap-2 rounded-full bg-surface/90 px-4 text-fg shadow-sm backdrop-blur">
+      <Icon className="size-4" /> {text}
+    </p>
+  );
+}
 
-function CameraBar() {
+const VIEWS: CameraView[] = ["front", "back", "left", "right"];
+
+function CameraBar({ className }: { className?: string }) {
   const requestView = useEditorStore((s) => s.requestView);
+  const current = useEditorStore((s) => s.cameraRequest?.view ?? "front");
   return (
     <div
-      className="absolute top-3 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-white/85 p-1 shadow-sm backdrop-blur"
+      className={cn(
+        "absolute left-1/2 flex -translate-x-1/2 gap-1 rounded-full border border-line bg-surface p-1 shadow-sm",
+        className,
+      )}
       role="toolbar"
-      aria-label="Camera views"
+      aria-label={E.views.label}
     >
       {VIEWS.map((v) => (
         <button
-          key={v.key}
+          key={v}
           type="button"
-          onClick={() => requestView(v.key)}
-          className="rounded-full px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-900 hover:text-white"
+          aria-pressed={current === v}
+          onClick={() => requestView(v)}
+          className={cn(
+            "type-label-m h-9 rounded-full px-4 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+            current === v ? "bg-inverse text-fg-inverse" : "text-fg-secondary hover:bg-canvas",
+          )}
         >
-          {v.label}
+          {E.views[v]}
         </button>
       ))}
+    </div>
+  );
+}
+
+function ZoomControl() {
+  const zoom = useViewStore((s) => s.zoom);
+  const requestZoom = useViewStore((s) => s.requestZoom);
+  return (
+    <div
+      className="absolute bottom-6 left-6 flex items-center rounded-full border border-line bg-surface p-1 shadow-sm"
+      role="group"
+      aria-label={E.zoom.label}
+    >
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={E.zoom.out}
+        onClick={() => requestZoom("out")}
+      >
+        <Minus />
+      </Button>
+      <button
+        type="button"
+        title={E.zoom.reset}
+        onClick={() => requestZoom("reset")}
+        className="type-label-m w-14 rounded-full text-center tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={E.zoom.in}
+        onClick={() => requestZoom("in")}
+      >
+        <Plus />
+      </Button>
+    </div>
+  );
+}
+
+/** Live product, counts and price for the summary card and the mobile price bar. */
+function useSummary() {
+  const config = useEditorStore((s) => s.config)!;
+  const elements = useEditorStore((s) => s.doc?.elements ?? []);
+  const name = useEditorStore((s) => s.design.name);
+  const product = useQuery({
+    queryKey: ["product", config.productSlug],
+    queryFn: () => storeApi.product(config.productSlug),
+  });
+  const p = product.data;
+  return {
+    productName: config.productName,
+    name,
+    counts: E.summary.counts(
+      config.zones.length,
+      elements.filter((e) => e.type === "logo").length,
+      elements.filter((e) => e.type === "text").length,
+    ),
+    price: p ? formatMoney(p.basePrice, p.currency) : null,
+  };
+}
+
+function SummaryCard({ onAdd }: { onAdd: () => void }) {
+  const s = useSummary();
+  return (
+    <section
+      className="absolute right-6 bottom-6 w-85 space-y-4 rounded-2xl bg-surface p-5 shadow-lg"
+      aria-label={s.productName}
+    >
+      <div className="space-y-1">
+        <p className="type-label-s text-fg-brand">{s.productName}</p>
+        <h2 className="type-display-s truncate">{s.name || s.productName}</h2>
+        <p className="type-body-s text-fg-secondary">{s.counts}</p>
+      </div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="type-heading-m tabular-nums" data-testid="editor-price">
+          {s.price ?? <Skeleton className="h-7 w-24" />}
+        </div>
+        <Button size="lg" onClick={onAdd}>
+          {E.summary.addToCart}
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function SummaryBar({ onAdd }: { onAdd: () => void }) {
+  const s = useSummary();
+  return (
+    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-3">
+      <div className="min-w-0">
+        <p className="type-body-s truncate text-fg-secondary">{s.productName}</p>
+        <p className="type-heading-m tabular-nums" data-testid="editor-price">
+          {s.price ?? "—"}
+        </p>
+      </div>
+      <Button size="lg" onClick={onAdd}>
+        {E.summary.addToCart}
+      </Button>
     </div>
   );
 }

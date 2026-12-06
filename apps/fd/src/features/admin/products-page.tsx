@@ -2,24 +2,25 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Plus, Search } from "lucide-react";
-import { DEFAULT_CURRENCY, formatMoney, type ProductInput, type PublishStatus } from "@ums/shared";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Box, Package, Plus, Search } from "lucide-react";
+import { formatMoney, type AdminProductDto, type PublishStatus } from "@ums/shared";
+import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { adminApi } from "@/lib/api/endpoints";
-import {
-  EmptyState,
-  ErrorState,
-  NativeSelect,
-  PageHeader,
-  StatusBadge,
-  useAdminMutation,
-} from "./common";
+import { routes } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+import { EmptyState, ErrorState, PageHeader, ProductThumb, StatusBadge } from "./common";
+
+const FILTERS: { value: PublishStatus | ""; label: string }[] = [
+  { value: "", label: "All" },
+  { value: "PUBLISHED", label: "Live" },
+  { value: "DRAFT", label: "Drafts" },
+  { value: "ARCHIVED", label: "Archived" },
+];
+
+/** Low enough to deserve a nudge on the card. */
+const LOW_STOCK = 5;
 
 export function ProductsPage() {
   const [q, setQ] = useState("");
@@ -29,244 +30,144 @@ export function ProductsPage() {
     queryFn: () => adminApi.products({ q: q || undefined, status: status || undefined }),
     placeholderData: keepPreviousData,
   });
+  const rows = list.data?.data ?? [];
+
   return (
     <>
       <PageHeader
         title="Products"
-        description="Create, edit and publish catalogue products. Customisation is configured per product."
+        description="Everything sold in the store. Open a product to edit details, sizes, photos and its 3D customisation."
         actions={
-          <Link href="/admin/products/new" className={buttonVariants()}>
+          <Link href={routes.adminNewProduct()} className={buttonVariants()}>
             <Plus /> New product
           </Link>
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-neutral-400" />
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-tertiary" />
           <Input
             placeholder="Search products"
             aria-label="Search products"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            className="w-64 pl-8"
+            className="h-10 rounded-full bg-surface pl-9"
           />
         </div>
-        <NativeSelect
+        <div
+          role="radiogroup"
           aria-label="Filter by status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value as PublishStatus | "")}
-          className="w-40"
+          className="flex rounded-full border border-line bg-surface p-1"
         >
-          <option value="">All statuses</option>
-          <option value="DRAFT">Draft</option>
-          <option value="PUBLISHED">Published</option>
-          <option value="ARCHIVED">Archived</option>
-        </NativeSelect>
+          {FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              role="radio"
+              aria-checked={status === f.value}
+              onClick={() => setStatus(f.value)}
+              className={cn(
+                "type-label-m h-8 rounded-full px-3.5 transition-colors",
+                status === f.value
+                  ? "bg-inverse text-fg-inverse"
+                  : "text-fg-secondary hover:text-fg",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        {list.data && (
+          <span className="text-xs text-fg-tertiary sm:ml-auto">
+            {list.data.meta?.total ?? rows.length} products
+          </span>
+        )}
       </div>
+
       {list.isError && <ErrorState error={list.error} retry={() => list.refetch()} />}
-      {list.data?.data.length === 0 && <EmptyState>No products found.</EmptyState>}
-      {!!list.data?.data.length && (
-        <div className="overflow-x-auto rounded-xl border bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
-              <tr>
-                <th className="px-4 py-2">Product</th>
-                <th className="px-4 py-2">Category</th>
-                <th className="px-4 py-2">Price</th>
-                <th className="px-4 py-2">Variants</th>
-                <th className="px-4 py-2">Status</th>
-                <th className="px-4 py-2">Customisation</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {list.data.data.map((p) => (
-                <tr key={p.id} className="hover:bg-neutral-50">
-                  <td className="px-4 py-2.5">
-                    <Link href={`/admin/products/${p.id}`} className="font-medium hover:underline">
-                      {p.name}
-                    </Link>
-                    <div className="text-xs text-neutral-400">{p.slug}</div>
-                  </td>
-                  <td className="px-4 py-2.5 text-neutral-600">{p.category.name}</td>
-                  <td className="px-4 py-2.5 tabular-nums">
-                    {formatMoney(p.basePrice, p.currency)}
-                  </td>
-                  <td className="px-4 py-2.5 tabular-nums">{p.variants.length}</td>
-                  <td className="px-4 py-2.5">
-                    <StatusBadge status={p.status} />
-                  </td>
-                  <td className="px-4 py-2.5 text-xs">
-                    <Link href={`/admin/products/${p.id}/customize`} className="hover:underline">
-                      {p.publishedConfigVersion ? (
-                        `v${p.publishedConfigVersion} live`
-                      ) : (
-                        <span className="text-amber-700">Not published</span>
-                      )}
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {list.data && rows.length === 0 && (
+        <EmptyState
+          icon={<Package className="size-8" strokeWidth={1.25} />}
+          action={
+            !q && !status ? (
+              <Link href={routes.adminNewProduct()} className={buttonVariants({ size: "sm" })}>
+                <Plus /> Create the first product
+              </Link>
+            ) : undefined
+          }
+        >
+          {q || status ? "No products match." : "No products yet."}
+        </EmptyState>
+      )}
+      {rows.length > 0 && (
+        <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          {rows.map((p) => (
+            <li key={p.id}>
+              <ProductCard product={p} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.isLoading && (
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="aspect-[4/5] animate-pulse rounded-lg bg-surface" />
+          ))}
         </div>
       )}
     </>
   );
 }
 
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-
-export function ProductForm({
-  initial,
-  onSubmit,
-  pending,
-  submitLabel,
-}: {
-  initial: ProductInput;
-  onSubmit: (v: ProductInput) => void;
-  pending: boolean;
-  submitLabel: string;
-}) {
-  const categories = useQuery({ queryKey: ["admin", "categories"], queryFn: adminApi.categories });
-  const [form, setForm] = useState(initial);
-  const [price, setPrice] = useState((initial.basePrice / 100).toFixed(2));
-  const [slugTouched, setSlugTouched] = useState(!!initial.slug);
+function ProductCard({ product: p }: { product: AdminProductDto }) {
+  const active = p.variants.filter((v) => v.active);
+  const stock = active.reduce((n, v) => n + v.stock, 0);
   return (
-    <form
-      className="space-y-4"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit({ ...form, basePrice: Math.round(Number(price) * 100) });
-      }}
+    <Link
+      href={routes.adminProduct(p.id)}
+      className="group block overflow-hidden rounded-lg border border-line bg-surface transition-shadow hover:shadow-[0_8px_24px_-12px_rgb(14_16_20/0.25)] focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none"
     >
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="p-name">Name</Label>
-          <Input
-            id="p-name"
-            required
-            value={form.name}
-            onChange={(e) =>
-              setForm({
-                ...form,
-                name: e.target.value,
-                slug: slugTouched ? form.slug : slugify(e.target.value),
-              })
-            }
-          />
+      <div className="relative">
+        <ProductThumb
+          url={p.images[0]?.url}
+          alt=""
+          className="aspect-[4/3] transition-transform duration-300 group-hover:scale-[1.02]"
+        />
+        <div className="absolute top-2.5 left-2.5">
+          <StatusBadge status={p.status} />
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="p-slug">URL slug</Label>
-          <Input
-            id="p-slug"
-            required
-            value={form.slug}
-            onChange={(e) => {
-              setSlugTouched(true);
-              setForm({ ...form, slug: e.target.value });
-            }}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="p-cat">Category</Label>
-          <NativeSelect
-            id="p-cat"
-            required
-            value={form.categoryId}
-            onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
+        {p.featured && (
+          <span className="type-label-s absolute top-2.5 right-2.5 rounded-full bg-surface px-2 py-1 text-fg-brand">
+            Featured
+          </span>
+        )}
+      </div>
+      <div className="space-y-1 p-3.5">
+        <p className="type-label-l truncate">{p.name}</p>
+        <p className="type-body-s truncate text-fg-secondary">
+          {p.category.name} ·{" "}
+          <span className="tabular-nums">{formatMoney(p.basePrice, p.currency)}</span>
+        </p>
+        <div className="flex items-center justify-between gap-2 pt-1.5 text-xs">
+          <span
+            className={cn(
+              "tabular-nums",
+              active.length === 0 || stock <= LOW_STOCK ? "text-warning" : "text-fg-tertiary",
+            )}
           >
-            <option value="" disabled>
-              Select…
-            </option>
-            {categories.data?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.status !== "PUBLISHED" ? ` (${c.status.toLowerCase()})` : ""}
-              </option>
-            ))}
-          </NativeSelect>
-        </div>
-        <div className="grid grid-cols-[1fr_6rem] gap-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="p-price">Base price</Label>
-            <Input
-              id="p-price"
-              type="number"
-              step="0.01"
-              min="0"
-              required
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="p-cur">Currency</Label>
-            <Input
-              id="p-cur"
-              maxLength={3}
-              value={form.currency}
-              onChange={(e) => setForm({ ...form, currency: e.target.value.toUpperCase() })}
-            />
-          </div>
+            {active.length === 0 ? "No sizes" : `${active.length} sizes · ${stock} pcs`}
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1",
+              p.publishedConfigVersion ? "text-fg-brand" : "text-fg-tertiary",
+            )}
+          >
+            <Box className="size-3.5" />
+            {p.publishedConfigVersion ? `3D v${p.publishedConfigVersion}` : "No 3D"}
+          </span>
         </div>
       </div>
-      <div className="space-y-1.5">
-        <Label htmlFor="p-desc">Description</Label>
-        <Textarea
-          id="p-desc"
-          rows={5}
-          value={form.description}
-          onChange={(e) => setForm({ ...form, description: e.target.value })}
-        />
-      </div>
-      <label className="flex items-center gap-3 text-sm">
-        <Switch
-          checked={form.featured}
-          onCheckedChange={(v) => setForm({ ...form, featured: v })}
-        />{" "}
-        Feature on the home page
-      </label>
-      <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : submitLabel}
-      </Button>
-    </form>
-  );
-}
-
-export function NewProductPage() {
-  const router = useRouter();
-  const create = useAdminMutation((v: ProductInput) => adminApi.createProduct(v), {
-    invalidate: [["admin", "products"]],
-    success: "Product created as draft",
-    onSuccess: (p) => router.push(`/admin/products/${p.id}`),
-  });
-  return (
-    <>
-      <PageHeader
-        title="New product"
-        description="Products start as drafts. Add sizes, then configure customisation and publish."
-      />
-      <div className="rounded-xl border bg-white p-6">
-        <ProductForm
-          initial={{
-            name: "",
-            slug: "",
-            description: "",
-            categoryId: "",
-            basePrice: 0,
-            currency: DEFAULT_CURRENCY,
-            featured: false,
-          }}
-          onSubmit={(v) => create.mutate(v)}
-          pending={create.isPending}
-          submitLabel="Create product"
-        />
-      </div>
-    </>
+    </Link>
   );
 }

@@ -5,3 +5,4 @@ process.env.TEST_DATABASE_URL && (process.env.DATABASE_URL = process.env.TEST_DA
 process.env.JWT_SECRET = "test-secret-test-secret-test-secret-0123456789";
 process.env.STORAGE_DIR = "storage-test";
 process.env.ASSET_BASE_URL = "http://assets.test";
+process.env.ARCHIVE_DIR = "storage-test-archive";

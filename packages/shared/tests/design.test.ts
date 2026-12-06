@@ -117,20 +117,20 @@ describe("design documents", () => {
 
     expect(issues({ ...doc, elements: [logo()] })).toEqual([]);
     expect(issues({ ...doc, elements: [logo({ uv: [0.5, 0.5] })] })).toEqual([
-      expect.stringContaining("outside"),
+      expect.stringContaining("гадуур"),
     ]);
     expect(issues({ ...doc, elements: [logo({ widthCm: 99 } as never)] })).toEqual([
-      expect.stringContaining("size"),
+      expect.stringContaining("Логоны хэмжээ"),
     ]);
     expect(issues({ ...doc, elements: [logo({ tintColorId: "navy" } as never)] })).toEqual([
-      expect.stringContaining("not permitted"),
+      expect.stringContaining("хэрэглэх боломжгүй"),
     ]);
     expect(issues({ ...doc, elements: [logo(), logo({ id: "b" })] })).toEqual([
-      expect.stringContaining("at most 1"),
+      expect.stringContaining("хамгийн ихдээ 1"),
     ]);
-    expect(issues({ ...doc, elements: [logo(), logo()] })).toContain("Duplicate element id");
+    expect(issues({ ...doc, elements: [logo(), logo()] })).toContain("Давхаргын давхардсан дугаар");
     expect(issues({ ...doc, zoneColors: { body: "pink" } })).toEqual([
-      expect.stringContaining("not available"),
+      expect.stringContaining("байхгүй"),
     ]);
     expect(issues({ ...doc, configVersion: 2 })).toEqual([expect.stringContaining("v2")]);
 
@@ -146,7 +146,7 @@ describe("design documents", () => {
       align: "center",
     } as unknown as DesignDocument["elements"][number];
     expect(issues({ ...doc, elements: [text] })).toEqual([
-      expect.stringContaining("text elements are not allowed"),
+      expect.stringContaining("бичээс байрлуулах боломжгүй"),
     ]);
   });
 

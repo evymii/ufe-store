@@ -7,7 +7,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { t } from "@/i18n";
-import { ThreadLine } from "./thread-line";
 import { useReducedMotion, useScrollScene } from "./motion";
 
 /**
@@ -103,7 +102,6 @@ export function SharedDesigns() {
       aria-labelledby="shared-title"
       className="relative overflow-hidden bg-canvas"
     >
-      <ThreadLine variant="shared" className="hidden lg:block" />
       <div className="relative mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 lg:min-h-225 lg:px-20 lg:py-18">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
           <div className="flex flex-col gap-3">

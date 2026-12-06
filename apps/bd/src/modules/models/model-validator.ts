@@ -1,16 +1,22 @@
 import { NodeIO, getBounds, type Document } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { MeshoptDecoder } from "meshoptimizer";
+import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3dgltf";
 import { REQUIRED_MESHES, type ModelMeshReport, type ModelValidationReport } from "@ums/shared";
 
 let ioPromise: Promise<NodeIO> | null = null;
-function getIO() {
+/**
+ * glTF reader/writer for every extension the app accepts, with the Draco and Meshopt codecs, so
+ * compressed geometry can be read and written back compressed.
+ */
+export function getGltfIO() {
   ioPromise ??= (async () => {
-    await MeshoptDecoder.ready;
+    await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
     return new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
       "meshopt.decoder": MeshoptDecoder,
+      "meshopt.encoder": MeshoptEncoder,
       "draco3d.decoder": await draco3d.createDecoderModule(),
+      "draco3d.encoder": await draco3d.createEncoderModule(),
     });
   })();
   return ioPromise;
@@ -19,7 +25,7 @@ function getIO() {
 /** three.js' GLTFLoader renames nodes via PropertyBinding.sanitizeNodeName. */
 export const sanitizeNodeName = (name: string) => name.replace(/\s/g, "_").replace(/[[\]:./]/g, "");
 
-const LIMITS = {
+export const MODEL_LIMITS = {
   maxTriangles: 150_000,
   maxTextureSize: 2048,
   minHeight: 0.3,
@@ -35,7 +41,7 @@ export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelVal
   const warnings: string[] = [];
   let doc: Document;
   try {
-    doc = await (await getIO()).readBinary(new Uint8Array(buffer));
+    doc = await (await getGltfIO()).readBinary(new Uint8Array(buffer));
   } catch (err) {
     return {
       ok: false,
@@ -99,9 +105,9 @@ export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelVal
   }
 
   const totalTriangles = meshes.reduce((s, m) => s + m.triangles, 0);
-  if (totalTriangles > LIMITS.maxTriangles)
+  if (totalTriangles > MODEL_LIMITS.maxTriangles)
     warnings.push(
-      `${totalTriangles.toLocaleString()} triangles exceeds the ${LIMITS.maxTriangles.toLocaleString()} budget`,
+      `${totalTriangles.toLocaleString()} triangles exceeds the ${MODEL_LIMITS.maxTriangles.toLocaleString()} budget`,
     );
 
   let boundingBox: ModelValidationReport["boundingBox"] = null;
@@ -112,7 +118,7 @@ export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelVal
       max: b.max as [number, number, number],
     };
     const height = b.max[1] - b.min[1];
-    if (height < LIMITS.minHeight || height > LIMITS.maxHeight)
+    if (height < MODEL_LIMITS.minHeight || height > MODEL_LIMITS.maxHeight)
       warnings.push(
         `Model is ${height.toFixed(2)} m tall; garments should be modelled at real-world scale in metres (Y-up)`,
       );
@@ -122,9 +128,9 @@ export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelVal
 
   const textures = root.listTextures().map((t) => {
     const size = t.getSize();
-    if (size && Math.max(size[0], size[1]) > LIMITS.maxTextureSize)
+    if (size && Math.max(size[0], size[1]) > MODEL_LIMITS.maxTextureSize)
       warnings.push(
-        `Texture “${t.getName() || t.getURI()}” is larger than ${LIMITS.maxTextureSize}px`,
+        `Texture “${t.getName() || t.getURI()}” is larger than ${MODEL_LIMITS.maxTextureSize}px`,
       );
     return {
       name: t.getName() || t.getURI(),

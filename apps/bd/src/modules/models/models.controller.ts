@@ -17,6 +17,14 @@ export const create = async (req: Request, res: Response) =>
   );
 export const replaceFile = async (req: Request, res: Response) =>
   ok(res, await service.replaceFile(req, idParam(req), requireFile(req.file)));
+/** The lossless master as a download (admin only; the archive is private). */
+export const master = async (req: Request, res: Response) => {
+  const { body, fileName } = await service.master(idParam(req));
+  res.setHeader("Content-Type", "model/gltf-binary");
+  res.setHeader("Content-Disposition", `attachment; filename="${fileName}"`);
+  res.setHeader("Cache-Control", "private, no-store");
+  res.send(body);
+};
 export const revalidate = async (req: Request, res: Response) =>
   ok(res, await service.revalidate(req, idParam(req)));
 export const update = async (req: Request, res: Response) =>

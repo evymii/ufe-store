@@ -48,8 +48,8 @@ enum OrderStatus {
   PAID
   IN_REVIEW
   IN_PRODUCTION
-  SHIPPED
-  DELIVERED
+  READY_FOR_PICKUP
+  PICKED_UP
   CANCELLED
   REFUNDED
 }
@@ -159,6 +159,8 @@ model Product {
   slug         String        @unique
   description  String        @default("")
   basePrice    Int
+  /// Price before a sale (minor units); shown crossed out when higher than basePrice.
+  compareAtPrice Int?
   currency     String        @default("MNT") @db.Char(3)
   featured     Boolean       @default(false)
   status       PublishStatus @default(DRAFT)
@@ -227,8 +229,14 @@ model ProductModel {
   id            String      @id @default(cuid())
   name          String
   version       Int         @default(1)
+  /// The web copy customers download (public storage).
   assetId       String
   asset         Asset       @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  /// Lossless master in the private archive (R2 / local); null for models uploaded before it.
+  masterKey     String?
+  masterBytes   Int?
+  /// ModelOptimizationReport for the current file.
+  optimization  Json?
   status        ModelStatus @default(UPLOADED)
   meshNames     String[]
   validation    Json?
@@ -299,6 +307,8 @@ model PlacementRegion {
   allowedTypes String[]
   maxElements  Int      @default(3)
   sortOrder    Int      @default(0)
+  /// Named one-tap placement spots: [{ key, label, uv: [u, v], widthCm? }] (shared `anchorSchema`).
+  anchors      Json     @default("[]")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -496,14 +506,16 @@ model Order {
   customerName      String
   email             String
   phone             String?
+  /// Faculty / office / department buying for a group (optional).
+  department        String?
   customerNote      String?
   status            OrderStatus          @default(PENDING_PAYMENT)
   currency          String               @db.Char(3)
   subtotal          Int
-  shipping          Int
   tax               Int
   total             Int
-  shippingAddress   Json
+  /// Legacy: delivery address of orders placed before campus pickup (2026-12-03). Not written.
+  shippingAddress   Json?
   idempotencyKey    String               @unique
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
@@ -515,6 +527,7 @@ model Order {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([email])
+  @@index([department])
 }
 
 /// Immutable snapshot of what was bought.
@@ -593,4 +606,17 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+/// Shop-wide payment and pickup details (a single row, id "store"). Edited in Admin › Settings.
+model StoreSettings {
+  id                String   @id @default("store")
+  bankName          String   @default("")
+  bankAccountName   String   @default("")
+  bankAccountNumber String   @default("")
+  pickupLocation    String   @default("")
+  pickupHours       String   @default("")
+  contactPhone      String   @default("")
+  paymentNote       String   @default("")
+  updatedAt         DateTime @updatedAt
 }

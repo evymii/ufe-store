@@ -62,30 +62,30 @@ export function DashboardPage() {
           <Link
             key={c.label}
             href={c.href}
-            className="rounded-xl border bg-white p-4 transition hover:border-neutral-400"
+            className="rounded-lg border border-line bg-surface p-4 transition hover:border-line-strong"
           >
-            <p className="text-xs text-neutral-500">{c.label}</p>
+            <p className="text-xs text-fg-secondary">{c.label}</p>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{c.value}</p>
-            <p className="text-[11px] text-neutral-400">{c.sub}</p>
+            <p className="text-[11px] text-fg-tertiary">{c.sub}</p>
           </Link>
         ))}
       </div>
-      <section className="mt-8 rounded-xl border bg-white">
+      <section className="mt-8 rounded-lg border border-line bg-surface">
         <div className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="text-sm font-medium">Recent activity</h2>
-          <Link href="/admin/audit" className="text-xs text-neutral-500 hover:text-neutral-900">
+          <Link href="/admin/audit" className="text-xs text-fg-secondary hover:text-fg">
             Full audit log →
           </Link>
         </div>
         <ul className="divide-y text-sm">
           {d?.recentAudit.length === 0 && (
-            <li className="px-4 py-6 text-center text-neutral-500">No activity yet.</li>
+            <li className="px-4 py-6 text-center text-fg-secondary">No activity yet.</li>
           )}
           {d?.recentAudit.map((a) => (
             <li key={a.id} className="flex items-center gap-3 px-4 py-2.5">
-              <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs">{a.action}</code>
-              <span className="text-neutral-500">{a.actor?.email ?? "system"}</span>
-              <span className="ml-auto text-xs text-neutral-400">
+              <code className="rounded bg-canvas px-1.5 py-0.5 text-xs">{a.action}</code>
+              <span className="text-fg-secondary">{a.actor?.email ?? "system"}</span>
+              <span className="ml-auto text-xs text-fg-tertiary">
                 {new Date(a.createdAt).toLocaleString()}
               </span>
             </li>

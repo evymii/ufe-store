@@ -58,26 +58,10 @@ function Model({
   return <primitive object={object} />;
 }
 
-export function ProductPreview3D({
-  config,
-  zoneColors,
-  autoRotate = true,
-  controls = true,
-}: {
-  config: ProductConfiguration;
-  zoneColors?: Record<string, string>;
-  autoRotate?: boolean;
-  /** False for display-only stages (e.g. scroll-driven): no drag, page scroll passes through. */
-  controls?: boolean;
-}) {
-  const front = config.model.cameraPresets.front;
+/** Soft studio light shared by the display-only garment stages. */
+export function StudioLighting() {
   return (
-    <Canvas3D
-      dpr={[1, 1.75]}
-      camera={{ position: front.position, fov: 30 }}
-      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
-      style={{ touchAction: "pan-y", pointerEvents: controls ? "auto" : "none" }}
-    >
+    <>
       <ambientLight intensity={0.4} />
       <directionalLight position={[2, 3, 2]} intensity={1.5} />
       <Environment resolution={128} frames={1}>
@@ -95,6 +79,37 @@ export function ProductPreview3D({
           scale={[4, 3, 1]}
         />
       </Environment>
+    </>
+  );
+}
+
+export function ProductPreview3D({
+  config,
+  zoneColors,
+  autoRotate = true,
+  controls = true,
+}: {
+  config: ProductConfiguration;
+  zoneColors?: Record<string, string>;
+  autoRotate?: boolean;
+  /** False for display-only stages (e.g. scroll-driven): no drag, page scroll passes through. */
+  controls?: boolean;
+}) {
+  const front = config.model.cameraPresets.front;
+  return (
+    <Canvas3D
+      dpr={[1, 1.75]}
+      camera={{ position: front.position, fov: 30 }}
+      // preserveDrawingBuffer lets the Home → Editor page change hold a picture of the garment
+      // while the routes swap (see features/studio-transition).
+      gl={{
+        antialias: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        preserveDrawingBuffer: true,
+      }}
+      style={{ touchAction: "pan-y", pointerEvents: controls ? "auto" : "none" }}
+    >
+      <StudioLighting />
       <Suspense fallback={null}>
         {controls ? (
           <Model config={config} zoneColors={zoneColors} />

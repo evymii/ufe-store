@@ -13,6 +13,7 @@ import {
   type Vec2,
   type Vec3,
 } from "@ums/shared";
+import { t } from "@/i18n";
 
 /**
  * Editor state. Everything here is plain serialisable data — never Three.js objects.
@@ -51,6 +52,15 @@ export function fitLogoWidthCm(
 }
 
 export type PendingElement = { type: "logo"; logoId: string } | { type: "text" };
+
+/** Extra placement data from a one-tap spot. */
+export interface PlaceOptions {
+  /** Suggested logo width (cm); clamped to the product's logo limits. */
+  widthCm?: number | null;
+}
+
+const clampLogoWidth = (cm: number, limits: { min: number; max: number }) =>
+  Math.min(limits.max, Math.max(limits.min, Math.round(cm * 2) / 2));
 
 /** Interaction state machine: idle ⇄ placing, idle ⇄ dragging. */
 export type Interaction =
@@ -97,7 +107,9 @@ interface EditorState {
   setZoneColor(zoneKey: string, colorId: string): void;
   beginPlacing(pending: PendingElement): void;
   cancelInteraction(): void;
-  placeAt(hit: SurfaceHit): boolean;
+  placeAt(hit: SurfaceHit, opts?: PlaceOptions): boolean;
+  /** Moves an element to a surface point (drag end, spot buttons). False if not allowed there. */
+  moveElement(id: string, hit: SurfaceHit, opts?: PlaceOptions): boolean;
   startDrag(elementId: string): void;
   endDrag(hit: SurfaceHit | null): void;
   updateElement(
@@ -147,10 +159,7 @@ export function resolveRegion(
   const candidates = regionsAt(config, hit, type);
   if (!candidates.length) {
     const labels = config.regions.filter((r) => r.allowedTypes.includes(type)).map((r) => r.label);
-    return {
-      region: null,
-      reason: `Place ${type === "logo" ? "logos" : "text"} on: ${labels.join(", ")}`,
-    };
+    return { region: null, reason: t.editor.notices.allowedAreas(type, labels.join(", ")) };
   }
   for (const r of candidates) {
     const used = doc.elements.filter((e) => e.regionId === r.id && e.id !== ignoreElementId).length;
@@ -158,21 +167,30 @@ export function resolveRegion(
   }
   return {
     region: null,
-    reason: `“${candidates[0]!.label}” is full (max ${candidates[0]!.maxElements})`,
+    reason: t.editor.notices.regionFull(candidates[0]!.label, candidates[0]!.maxElements),
   };
 }
 
-function defaultTextColor(config: ProductConfiguration, doc: DesignDocument, meshName: string) {
+/**
+ * Of `candidateIds`, the colour with the highest luminance contrast against the garment colour
+ * of the zone that `meshName` belongs to — so new text and tinted logos are readable at once.
+ */
+export function contrastingColorId(
+  config: ProductConfiguration,
+  doc: DesignDocument,
+  meshName: string,
+  candidateIds: readonly string[] = config.colors.map((c) => c.id),
+): string | undefined {
+  const candidates = config.colors.filter((c) => candidateIds.includes(c.id));
   const zone = config.zones.find((z) => z.meshNames.includes(meshName));
   const garmentColorId = zone ? doc.zoneColors[zone.key] : undefined;
   const garment = config.colors.find((c) => c.id === garmentColorId);
+  if (!garment) return candidates[0]?.id;
   const lum = (hex: string) => {
     const n = parseInt(hex.slice(1), 16);
     return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   };
-  if (!garment) return config.colors[0]?.id;
-  // Highest contrast against the garment colour.
-  return [...config.colors].sort(
+  return [...candidates].sort(
     (a, b) => Math.abs(lum(b.hex) - lum(garment.hex)) - Math.abs(lum(a.hex) - lum(garment.hex)),
   )[0]?.id;
 }
@@ -186,7 +204,7 @@ const initial = {
   selectedId: null,
   interaction: { mode: "idle" } as Interaction,
   cameraRequest: null,
-  design: { id: null, name: "Untitled design" },
+  design: { id: null, name: "" },
   dirty: false,
   save: { status: "idle" } as SaveState,
   notice: null,
@@ -223,7 +241,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
         ...initial,
         config,
         doc: doc ?? createEmptyDesign(config),
-        design: design ?? { id: null, name: `My ${config.productName}` },
+        design: design ?? { id: null, name: t.editor.top.defaultName(config.productName) },
       });
     },
     reset: () => set(initial),
@@ -239,7 +257,7 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const { config, doc } = get();
       if (!config || !doc) return;
       if (doc.elements.length >= config.limits.maxElements) {
-        get().notify(`This product allows up to ${config.limits.maxElements} elements`, "error");
+        get().notify(t.editor.notices.maxElements(config.limits.maxElements), "error");
         return;
       }
       set({ interaction: { mode: "placing", pending }, selectedId: null });
@@ -247,13 +265,13 @@ export const useEditorStore = create<EditorState>()((set, get) => {
 
     cancelInteraction: () => set({ interaction: { mode: "idle" } }),
 
-    placeAt(hit) {
+    placeAt(hit, opts) {
       const { config, doc, interaction } = get();
       if (!config || !doc || interaction.mode !== "placing") return false;
       const { pending } = interaction;
       const { region, reason } = resolveRegion(config, doc, hit, pending.type);
       if (!region) {
-        get().notify(reason ?? "You can't place that here", "error");
+        get().notify(reason ?? t.editor.notices.cannotPlace, "error");
         return false;
       }
       const base = {
@@ -276,20 +294,24 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           ...base,
           type: "logo",
           logoId: logo.id,
-          widthCm: fitLogoWidthCm(hit.thickness, config.limits.logoWidthCm, {
-            verticalRoom: hit.verticalRoom,
-            aspectRatio: logo.aspectRatio,
-          }),
-          tintColorId: logo.tintable ? (logo.colorIds[0] ?? null) : null,
+          widthCm: opts?.widthCm
+            ? clampLogoWidth(opts.widthCm, config.limits.logoWidthCm)
+            : fitLogoWidthCm(hit.thickness, config.limits.logoWidthCm, {
+                verticalRoom: hit.verticalRoom,
+                aspectRatio: logo.aspectRatio,
+              }),
+          tintColorId: logo.tintable
+            ? (contrastingColorId(config, doc, hit.meshName, logo.colorIds) ?? null)
+            : null,
         };
       } else {
         const fontId = config.fonts[0]?.id;
-        const colorId = defaultTextColor(config, doc, hit.meshName);
+        const colorId = contrastingColorId(config, doc, hit.meshName);
         if (!fontId || !colorId) return false;
         element = {
           ...base,
           type: "text",
-          text: "YOUR TEXT".slice(0, config.limits.maxTextLength),
+          text: t.editor.text.placeholder.slice(0, config.limits.maxTextLength),
           fontId,
           colorId,
           sizeCm: config.limits.textSizeCm.default,
@@ -310,29 +332,43 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     },
 
     endDrag(hit) {
-      const { config, doc, interaction } = get();
+      const { interaction } = get();
       set({ interaction: { mode: "idle" } });
-      if (!config || !doc || interaction.mode !== "dragging" || !hit) return;
-      const el = doc.elements.find((e) => e.id === interaction.elementId);
-      if (!el) return;
-      const { region } = resolveRegion(config, doc, hit, el.type, el.id);
-      if (!region) return;
+      if (interaction.mode !== "dragging" || !hit) return;
+      get().moveElement(interaction.elementId, hit);
+    },
+
+    moveElement(id, hit, opts) {
+      const { config, doc } = get();
+      const el = doc?.elements.find((e) => e.id === id);
+      if (!config || !doc || !el || el.locked) return false;
+      const { region, reason } = resolveRegion(config, doc, hit, el.type, el.id);
+      if (!region) {
+        if (opts) get().notify(reason ?? t.editor.notices.cannotPlace, "error");
+        return false;
+      }
+      const width =
+        el.type === "logo" && opts?.widthCm
+          ? { widthCm: clampLogoWidth(opts.widthCm, config.limits.logoWidthCm) }
+          : {};
       commit((d) =>
         mapElements(d, (els) =>
           els.map((e) =>
             e.id === el.id
-              ? {
+              ? ({
                   ...e,
+                  ...width,
                   regionId: region.id,
                   meshName: hit.meshName,
                   position: hit.position,
                   normal: hit.normal,
                   uv: hit.uv,
-                }
+                } as DesignElement)
               : e,
           ),
         ),
       );
+      return true;
     },
 
     updateElement(id, patch, coalesceKey) {
@@ -358,20 +394,20 @@ export const useEditorStore = create<EditorState>()((set, get) => {
       const el = doc?.elements.find((e) => e.id === id);
       if (!config || !doc || !el) return;
       if (doc.elements.length >= config.limits.maxElements) {
-        get().notify(`This product allows up to ${config.limits.maxElements} elements`, "error");
+        get().notify(t.editor.notices.maxElements(config.limits.maxElements), "error");
         return;
       }
       const region = config.regions.find((r) => r.id === el.regionId);
       const used = doc.elements.filter((e) => e.regionId === el.regionId).length;
       if (region && used >= region.maxElements) {
-        get().notify(`“${region.label}” is full (max ${region.maxElements})`, "error");
+        get().notify(t.editor.notices.regionFull(region.label, region.maxElements), "error");
         return;
       }
       // Offset the copy slightly down the surface so it is visible; the user can then drag it.
       const copy = { ...el, id: newElementId(), locked: false } as DesignElement;
       commit((d) => mapElements(d, (els) => [...els, copy]));
       set({ selectedId: copy.id });
-      get().notify("Duplicated — drag the copy to position it");
+      get().notify(t.editor.notices.duplicated);
     },
 
     moveLayer(id, direction) {
@@ -432,6 +468,26 @@ export const useEditorStore = create<EditorState>()((set, get) => {
     notify: (message, tone = "info") => set({ notice: { id: ++noticeId, tone, message } }),
   };
 });
+
+/**
+ * Camera zoom, outside the document: buttons send requests, the camera rig reports the level
+ * (100% = the product's front preset distance) as the user dollies with wheel or pinch too.
+ */
+interface ViewState {
+  /** The garment meshes are loaded, so spots can be resolved to surface points. */
+  garmentReady: boolean;
+  zoom: number;
+  zoomRequest: { action: "in" | "out" | "reset"; nonce: number } | null;
+  setZoom(zoom: number): void;
+  requestZoom(action: "in" | "out" | "reset"): void;
+}
+export const useViewStore = create<ViewState>()((set) => ({
+  garmentReady: false,
+  zoom: 1,
+  zoomRequest: null,
+  setZoom: (zoom) => set({ zoom }),
+  requestZoom: (action) => set({ zoomRequest: { action, nonce: Date.now() } }),
+}));
 
 /** Transient drag preview — updated at pointer rate, never recorded in history. */
 interface DragState {

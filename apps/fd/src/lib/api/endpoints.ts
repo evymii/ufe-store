@@ -7,6 +7,9 @@ import type {
   OrderDto,
   OrderStatus,
   QuoteDto,
+  SalesReportDto,
+  StoreSettingsDto,
+  StoreSettingsInput,
   AdminCustomizationDto,
   AdminProductDto,
   AuditLogDto,
@@ -27,9 +30,12 @@ import type {
   LogoUpdateInput,
   ModelUpdateInput,
   ProductConfiguration,
+  ProductCreateInput,
   ProductDetailDto,
   ProductInput,
   ProductModelDto,
+  ProductReadinessDto,
+  ProductFacetsDto,
   ProductSummaryDto,
   PublishCheck,
   PublishStatus,
@@ -70,15 +76,30 @@ export interface ProductListParams {
   category?: string;
   featured?: boolean;
   sort?: "newest" | "price-asc" | "price-desc" | "name";
+  /** Garment colour ids; matches products offering any of them. */
+  colors?: string[];
+  /** Sizes; matches products with any of them in stock. */
+  sizes?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  onSale?: boolean;
+  inStock?: boolean;
 }
 
 export const storeApi = {
+  settings: () => api.get<StoreSettingsDto>("/store/settings"),
   categories: () => api.get<StoreCategoryDto[]>("/categories"),
   products: (params: ProductListParams = {}) =>
     api.page<ProductSummaryDto>("/products", {
       ...params,
       featured: params.featured === undefined ? undefined : String(params.featured),
+      colors: params.colors?.join(","),
+      sizes: params.sizes?.join(","),
+      onSale: params.onSale ? "true" : undefined,
+      inStock: params.inStock ? "true" : undefined,
     }),
+  facets: (scope: { q?: string; category?: string } = {}) =>
+    api.get<ProductFacetsDto>("/products/facets", scope),
   product: (slug: string) => api.get<ProductDetailDto>(`/products/${encodeURIComponent(slug)}`),
   configuration: (idOrSlug: string, version?: number) =>
     api.get<ProductConfiguration>(`/products/${encodeURIComponent(idOrSlug)}/configuration`, {
@@ -120,6 +141,11 @@ const form = (
 
 export const adminApi = {
   dashboard: () => api.get<DashboardStatsDto>("/admin/dashboard"),
+  settings: () => api.get<StoreSettingsDto>("/admin/settings"),
+  salesReport: (days: number) => api.get<SalesReportDto>("/admin/reports/sales", { days }),
+  ordersCsv: (days: number) => api.file("/admin/orders/export.csv", { days }),
+  updateSettings: (input: StoreSettingsInput) =>
+    api.put<StoreSettingsDto>("/admin/settings", input),
   orders: (params: { page?: number; status?: OrderStatus; q?: string } = {}) =>
     api.page<AdminOrderSummaryDto>("/admin/orders", { pageSize: 25, ...params }),
   order: (id: string) => api.get<AdminOrderDto>(`/admin/orders/${id}`),
@@ -169,10 +195,13 @@ export const adminApi = {
 
   models: () => api.get<ProductModelDto[]>("/admin/models"),
   model: (id: string) => api.get<ProductModelDto>(`/admin/models/${id}`),
-  createModel: (file: File, name: string) =>
-    api.post<ProductModelDto>("/admin/models", form({ name }, file)),
-  replaceModelFile: (id: string, file: File) =>
-    api.put<ProductModelDto>(`/admin/models/${id}/file`, form({}, file)),
+  /** Large GLBs: progress (0–1) covers the upload; optimisation follows on the server. */
+  createModel: (file: File, name: string, onProgress?: (fraction: number) => void) =>
+    api.upload<ProductModelDto>("POST", "/admin/models", form({ name }, file), onProgress),
+  replaceModelFile: (id: string, file: File, onProgress?: (fraction: number) => void) =>
+    api.upload<ProductModelDto>("PUT", `/admin/models/${id}/file`, form({}, file), onProgress),
+  /** The archived lossless master (admin only). */
+  modelMaster: (id: string) => api.file(`/admin/models/${id}/master`),
   revalidateModel: (id: string) => api.post<ProductModelDto>(`/admin/models/${id}/validate`),
   updateModel: (id: string, input: ModelUpdateInput) =>
     api.patch<ProductModelDto>(`/admin/models/${id}`, input),
@@ -181,12 +210,16 @@ export const adminApi = {
   products: (params: { page?: number; q?: string; status?: PublishStatus } = {}) =>
     api.page<AdminProductDto>("/admin/products", { pageSize: 50, ...params }),
   product: (id: string) => api.get<AdminProductDto>(`/admin/products/${id}`),
-  createProduct: (input: ProductInput) => api.post<AdminProductDto>("/admin/products", input),
+  /** Details, size run and (optionally) a copy of another product's 3D setup, in one call. */
+  createProduct: (input: ProductCreateInput) => api.post<AdminProductDto>("/admin/products", input),
   updateProduct: (id: string, input: Partial<ProductInput>) =>
     api.patch<AdminProductDto>(`/admin/products/${id}`, input),
   setProductStatus: (id: string, status: PublishStatus) =>
     api.patch<AdminProductDto>(`/admin/products/${id}/status`, { status }),
   deleteProduct: (id: string) => api.delete(`/admin/products/${id}`),
+  productReadiness: (id: string) => api.get<ProductReadinessDto>(`/admin/products/${id}/readiness`),
+  /** Releases pending 3D changes and publishes the product, atomically. Safe to retry. */
+  goLive: (id: string) => api.post<ProductReadinessDto>(`/admin/products/${id}/go-live`),
   createVariant: (id: string, input: VariantInput) =>
     api.post<VariantDto>(`/admin/products/${id}/variants`, input),
   updateVariant: (id: string, variantId: string, input: Partial<VariantInput>) =>

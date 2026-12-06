@@ -13,14 +13,14 @@ import { EmptyState, ErrorState, PageHeader } from "./common";
 import { Pager } from "./misc-pages";
 
 const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: "bg-amber-50 text-amber-800 border-amber-200",
+  PENDING_PAYMENT: "bg-warning/10 text-warning border-warning/30",
   PAID: "bg-sky-50 text-sky-700 border-sky-200",
   IN_REVIEW: "bg-violet-50 text-violet-700 border-violet-200",
   IN_PRODUCTION: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  SHIPPED: "bg-teal-50 text-teal-700 border-teal-200",
-  DELIVERED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  CANCELLED: "bg-neutral-100 text-neutral-500 border-neutral-200",
-  REFUNDED: "bg-red-50 text-red-700 border-red-200",
+  READY_FOR_PICKUP: "bg-teal-50 text-teal-700 border-teal-200",
+  PICKED_UP: "bg-success/10 text-success border-success/30",
+  CANCELLED: "bg-canvas text-fg-secondary border-line",
+  REFUNDED: "bg-danger/5 text-danger border-danger/30",
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
@@ -72,8 +72,8 @@ export function OrdersPage() {
               className={cn(
                 "shrink-0 rounded-full border px-3 py-1 text-xs",
                 status === s
-                  ? "border-neutral-900 bg-neutral-900 text-white"
-                  : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400",
+                  ? "border-inverse bg-inverse text-fg-inverse"
+                  : "border-line bg-surface text-fg-secondary hover:border-line-strong",
               )}
             >
               {s ? ORDER_STATUS_LABELS[s] : "All"}
@@ -88,9 +88,9 @@ export function OrdersPage() {
         </EmptyState>
       )}
       {!!q.data?.data.length && (
-        <div className="overflow-x-auto rounded-xl border bg-white">
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+            <thead className="bg-canvas text-left text-xs text-fg-secondary">
               <tr>
                 <th className="px-4 py-2">Order</th>
                 <th className="px-4 py-2">Placed</th>
@@ -102,7 +102,7 @@ export function OrdersPage() {
             </thead>
             <tbody className="divide-y">
               {q.data.data.map((o) => (
-                <tr key={o.id} className="hover:bg-neutral-50">
+                <tr key={o.id} className="hover:bg-canvas">
                   <td className="px-4 py-2">
                     <Link
                       href={`/admin/orders/${o.id}`}
@@ -111,12 +111,12 @@ export function OrdersPage() {
                       {o.number}
                     </Link>
                   </td>
-                  <td className="px-4 py-2 text-xs whitespace-nowrap text-neutral-500">
+                  <td className="px-4 py-2 text-xs whitespace-nowrap text-fg-secondary">
                     {new Date(o.createdAt).toLocaleString()}
                   </td>
                   <td className="px-4 py-2">
                     <p>{o.customerName}</p>
-                    <p className="text-xs text-neutral-500">{o.email}</p>
+                    <p className="text-xs text-fg-secondary">{o.email}</p>
                   </td>
                   <td className="px-4 py-2 tabular-nums">
                     <span className="inline-flex items-center gap-1">

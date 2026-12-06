@@ -18,8 +18,39 @@ const envSchema = z.object({
   ASSET_BASE_URL: z.string().url().default("http://localhost:4000/assets"),
   /** Local directory for the disk storage driver. */
   STORAGE_DIR: z.string().default("storage"),
-  /** Flat shipping fee per order, in minor units (cents). */
-  SHIPPING_FLAT_FEE: z.coerce.number().int().min(0).default(0),
+  /**
+   * Where uploaded files live. Unset → Cloudinary when CLOUDINARY_URL is configured (outside
+   * tests), else the local disk.
+   */
+  STORAGE_DRIVER: z.enum(["local", "cloudinary"]).optional(),
+  /** Cloudinary credentials, `cloudinary://<api_key>:<api_secret>@<cloud_name>` (secret). */
+  CLOUDINARY_URL: z
+    .string()
+    .regex(/^cloudinary:\/\/[^:]+:[^@]+@[\w-]+$/, "must look like cloudinary://key:secret@cloud")
+    .optional(),
+  /** Root folder for this store's files in the Cloudinary account. */
+  CLOUDINARY_FOLDER: z
+    .string()
+    .regex(/^[\w-]+$/)
+    .default("ufestore"),
+  /** Largest file Cloudinary accepts on the account's plan (Free: 10 MB per file). */
+  CLOUDINARY_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(10 * 1024 * 1024),
+  /**
+   * Private archive for lossless model masters: an S3-compatible bucket (Cloudflare R2:
+   * endpoint `https://<account_id>.r2.cloudflarestorage.com`, region `auto`). All four values or
+   * none; without them masters are kept on the local disk under ARCHIVE_DIR.
+   */
+  ARCHIVE_S3_ENDPOINT: z.string().url().optional(),
+  ARCHIVE_S3_BUCKET: z.string().min(3).optional(),
+  ARCHIVE_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+  ARCHIVE_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  ARCHIVE_S3_REGION: z.string().default("auto"),
+  /** Local directory for model masters when no archive bucket is configured (never served). */
+  ARCHIVE_DIR: z.string().default("storage-archive"),
   PAYMENT_SECRET_KEY: z.string().optional(),
   PAYMENT_WEBHOOK_SECRET: z.string().optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
@@ -27,8 +58,25 @@ const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+const ARCHIVE_S3_KEYS = [
+  "ARCHIVE_S3_ENDPOINT",
+  "ARCHIVE_S3_BUCKET",
+  "ARCHIVE_S3_ACCESS_KEY_ID",
+  "ARCHIVE_S3_SECRET_ACCESS_KEY",
+] as const;
+
 function loadEnv(): Env {
-  const parsed = envSchema.safeParse(process.env);
+  const parsed = envSchema
+    .superRefine((e, ctx) => {
+      const set = ARCHIVE_S3_KEYS.filter((k) => e[k]);
+      if (set.length && set.length < ARCHIVE_S3_KEYS.length)
+        ctx.addIssue({
+          code: "custom",
+          path: [ARCHIVE_S3_KEYS.find((k) => !e[k])!],
+          message: `set all of ${ARCHIVE_S3_KEYS.join(", ")} or none`,
+        });
+    })
+    .safeParse(process.env);
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  - ${i.path.join(".")}: ${i.message}`);
     console.error(`Invalid environment configuration:\n${lines.join("\n")}`);
@@ -39,6 +87,10 @@ function loadEnv(): Env {
 
 export const env = loadEnv();
 export const isProd = env.NODE_ENV === "production";
+export const storageDriver =
+  env.STORAGE_DRIVER ?? (env.CLOUDINARY_URL && env.NODE_ENV !== "test" ? "cloudinary" : "local");
+/** Lossless model masters go to the S3-compatible bucket when configured, else the local disk. */
+export const archiveDriver = env.ARCHIVE_S3_BUCKET && env.NODE_ENV !== "test" ? "s3" : "local";
 export const corsOrigins = env.CORS_ORIGINS.split(",")
   .map((o) => o.trim())
   .filter(Boolean);

@@ -46,12 +46,41 @@ export function createFabricMaterial(
   return m;
 }
 
+const WHITE = new THREE.Color("#ffffff");
+
+/** The colour a fabric material shows for a zone colour (or its source colour without a zone). */
+export function fabricColorFor(m: THREE.MeshPhysicalMaterial, hex: string | null): THREE.Color {
+  return hex
+    ? new THREE.Color(hex)
+    : ((m.userData.sourceColor as THREE.Color | undefined)?.clone() ?? new THREE.Color("#888888"));
+}
+
 /** Applies a zone colour (or restores the source colour when the mesh has no zone). */
 export function applyFabricColor(m: THREE.MeshPhysicalMaterial, hex: string | null) {
-  const base = hex
-    ? new THREE.Color(hex)
-    : ((m.userData.sourceColor as THREE.Color | undefined) ?? new THREE.Color("#888888"));
+  const base = fabricColorFor(m, hex);
   m.color.copy(base);
-  m.sheenColor.copy(base).lerp(new THREE.Color("#ffffff"), 0.25);
+  m.sheenColor.copy(base).lerp(WHITE, 0.25);
   m.needsUpdate = true;
+}
+
+/**
+ * Moves the material a fraction `t` (0…1) of the way towards `target`, for colour changes that
+ * blend over a few frames instead of jumping. Returns false once it has arrived.
+ */
+export function easeFabricColor(
+  m: THREE.MeshPhysicalMaterial,
+  target: THREE.Color,
+  t: number,
+): boolean {
+  if (m.color.equals(target)) return false;
+  m.color.lerp(target, t);
+  if (
+    Math.abs(m.color.r - target.r) +
+      Math.abs(m.color.g - target.g) +
+      Math.abs(m.color.b - target.b) <
+    1e-3
+  )
+    m.color.copy(target);
+  m.sheenColor.copy(m.color).lerp(WHITE, 0.25);
+  return true;
 }

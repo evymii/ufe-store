@@ -12,12 +12,7 @@ const customer = {
   name: "Ada Guest",
   email: `ada-${RUN}@example.com`,
   phone: "+1 555 0100",
-};
-const shippingAddress = {
-  line1: "1 College Rd",
-  city: "Northbridge",
-  postalCode: "12345",
-  country: "United States",
+  department: "Санхүүгийн клуб",
 };
 const designFor = (zoneColor: string, configVersion = 1) => ({
   schemaVersion: 1,
@@ -31,7 +26,6 @@ const designFor = (zoneColor: string, configVersion = 1) => ({
 const checkoutBody = (items: unknown[], key = randomUUID()) => ({
   idempotencyKey: key,
   customer,
-  shippingAddress,
   items,
 });
 
@@ -112,7 +106,7 @@ describe("guest checkout", () => {
     expect(res.body.data.lines[0].unitPrice).toBe(5500);
     expect(res.body.data.lines[0].problem).toBeNull();
     // Second line of the same size only has one unit left after the first line.
-    expect(res.body.data.lines[1].problem).toMatch(/Only 1 left/);
+    expect(res.body.data.lines[1].problem).toMatch(/1 ширхэг л үлдсэн/);
     expect(res.body.data.ok).toBe(false);
   });
 
@@ -142,6 +136,11 @@ describe("guest checkout", () => {
       { zone: "Body", color: "Red", hex: "#C00000" },
     ]);
     expect(order.items[0].design.name).toBe("Red one");
+    expect(order.department).toBe("Санхүүгийн клуб");
+    // The buyer gets their exact design back (reorder), and every item its variant.
+    expect(order.items[0].designDocument.zoneColors).toEqual({ body: ids.red });
+    expect(order.items[0].variantId).toBe(ids.m);
+    expect(order.items[1].designDocument).toBeNull();
 
     const m = await prisma.productVariant.findUniqueOrThrow({ where: { id: ids.m } });
     expect(m.stock).toBe(3);
@@ -188,7 +187,7 @@ describe("guest checkout", () => {
         ]),
       );
     expect(badDesign.status).toBe(409);
-    expect(badDesign.body.error.details[0].message).toMatch(/Design problem/);
+    expect(badDesign.body.error.details[0].message).toMatch(/Загварын алдаа/);
 
     const oversell = await request(app)
       .post("/api/orders")

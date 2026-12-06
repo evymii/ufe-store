@@ -10,7 +10,9 @@ import { YourTurn } from "./your-turn";
 import { CloseUp } from "./close-up";
 import { Collections } from "./collections";
 import { SharedDesigns } from "./shared-designs";
-import { CampusVoices, Ending, Featured, OrderCheck } from "./sections";
+import { Ending } from "./ending";
+import { Featured, OrderCheck } from "./sections";
+import { Mission } from "./mission";
 import { ScrollMotion } from "./motion";
 
 /** Up to four customisable garments feed the story and the "Your turn" picker. */
@@ -45,7 +47,7 @@ export function HomePage() {
       <Collections />
       {flags.sharedDesigns && <SharedDesigns />}
       <Featured />
-      <CampusVoices />
+      <Mission />
       <Ending />
       <OrderCheck />
     </ScrollMotion>

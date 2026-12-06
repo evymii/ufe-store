@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { productListQuerySchema } from "@ums/shared";
+import { productFacetsQuerySchema, productListQuerySchema } from "@ums/shared";
 import { parse } from "../../middleware/validate";
 import { ok, paginated } from "../../utils/http";
 import { idParam } from "../../utils/form";
@@ -11,6 +11,9 @@ export const list = async (req: Request, res: Response) => {
   const { rows, total } = await service.list(q);
   paginated(res, rows, { page: q.page, pageSize: q.pageSize, total });
 };
+
+export const facets = async (req: Request, res: Response) =>
+  ok(res, await service.facets(parse(productFacetsQuerySchema, req.query)));
 
 export const getBySlug = async (req: Request, res: Response) =>
   ok(res, await service.getBySlug(idParam(req, "slug")));

@@ -12,8 +12,10 @@ import {
 } from "@react-three/drei";
 import type { CameraControls as CameraControlsImpl } from "@react-three/drei";
 import type { CameraView, ProductConfiguration } from "@ums/shared";
-import { useDragStore, useEditorStore } from "../state/editor-store";
+import { t } from "@/i18n";
+import { useDragStore, useEditorStore, useViewStore } from "../state/editor-store";
 import { Garment } from "./garment";
+import { SnapshotCapture } from "./snapshot-capture";
 
 /** DOM overlay (outside the Canvas) driven by the global three.js loading manager. */
 function LoadingOverlay() {
@@ -21,11 +23,11 @@ function LoadingOverlay() {
   if (!active) return null;
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
-      <div className="flex flex-col items-center gap-3 text-sm text-neutral-500">
-        <div className="h-1 w-40 overflow-hidden rounded-full bg-neutral-200">
-          <div className="h-full bg-neutral-900 transition-all" style={{ width: `${progress}%` }} />
+      <div className="type-body-s flex flex-col items-center gap-3 text-fg-secondary">
+        <div className="h-1 w-40 overflow-hidden rounded-full bg-line">
+          <div className="h-full bg-brand transition-all" style={{ width: `${progress}%` }} />
         </div>
-        Loading garment… {progress.toFixed(0)}%
+        {t.editor.loadingModel(Math.round(progress))}
       </div>
     </div>
   );
@@ -55,6 +57,22 @@ function CameraRig({ config }: { config: ProductConfiguration }) {
   const distance = Math.hypot(
     ...(front.position.map((p, i) => p - front.target[i]!) as [number, number, number]),
   );
+
+  // Zoom buttons dolly the camera; any dolly (wheel, pinch) reports the level back.
+  const zoomRequest = useViewStore((s) => s.zoomRequest);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !zoomRequest) return;
+    if (zoomRequest.action === "reset") void c.dollyTo(distance, true);
+    else void c.dolly((zoomRequest.action === "in" ? 0.2 : -0.2) * c.distance, true);
+  }, [zoomRequest, distance]);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const report = () => useViewStore.getState().setZoom(distance / c.distance);
+    c.addEventListener("update", report);
+    return () => c.removeEventListener("update", report);
+  }, [distance]);
 
   return (
     <CameraControls
@@ -164,11 +182,12 @@ export function EditorViewport({ config }: { config: ProductConfiguration }) {
           />
         </Suspense>
         <CameraRig config={config} />
+        <SnapshotCapture config={config} />
       </Canvas3D>
       <LoadingOverlay />
       {contextLost && (
-        <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-sm text-neutral-600">
-          Restoring the 3D view… your design is safe.
+        <div className="type-body-s absolute inset-0 flex items-center justify-center bg-surface/80 text-fg-secondary">
+          {t.editor.restoring}
         </div>
       )}
     </div>

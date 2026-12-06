@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Camera, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { routes } from "@/lib/routes";
@@ -13,7 +13,6 @@ import { ApiError } from "@/lib/api/client";
 import { t } from "@/i18n";
 import { ProductCard, ProductCardSkeleton } from "@/features/products/product-card";
 import { orderStorageKey } from "@/features/cart/checkout-page";
-import { campusStories, homeMedia } from "./content";
 import { useReveal } from "./motion";
 
 const PAGE_SIZE = 4;
@@ -84,105 +83,6 @@ export function Featured() {
             <p className="type-body-s col-span-full text-danger">{t.common.loadFailed}</p>
           )}
         </div>
-      </div>
-    </section>
-  );
-}
-
-/** Figma "Word from campus": portrait student videos with their quotes, on ink. */
-export function CampusVoices() {
-  const root = useRef<HTMLElement>(null);
-  useReveal(root);
-  if (campusStories.length === 0) return null;
-  return (
-    <section ref={root} aria-labelledby="campus-title" className="bg-inverse text-fg-inverse">
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-16 lg:gap-12 lg:px-20 lg:py-24">
-        <div data-reveal className="flex flex-col gap-3">
-          <p className="type-label-s text-fg-inverse/60">{t.home.campus.eyebrow}</p>
-          <h2 id="campus-title" className="type-display-m lg:type-display-l">
-            {t.home.campus.title}
-          </h2>
-        </div>
-        <div className="flex flex-col gap-10 lg:flex-row lg:gap-8">
-          {campusStories.map((s, i) => (
-            <figure
-              key={i}
-              data-reveal
-              className="flex flex-1 flex-col gap-6 sm:flex-row sm:items-end lg:gap-8"
-            >
-              <div className="relative h-100 w-full shrink-0 overflow-hidden rounded-lg bg-hero sm:w-75">
-                {s.video && (
-                  <video
-                    className="size-full object-cover"
-                    src={s.video}
-                    poster={s.poster ?? undefined}
-                    controls
-                    playsInline
-                    preload="none"
-                  />
-                )}
-                {!s.video && (
-                  <span
-                    aria-hidden
-                    className="absolute bottom-4 left-4 grid size-12 place-items-center rounded-full bg-fg-inverse/90 text-fg"
-                  >
-                    <Play className="size-4.5" />
-                  </span>
-                )}
-              </div>
-              <figcaption className="flex flex-1 flex-col gap-5">
-                <blockquote className="type-quote">{s.quote}</blockquote>
-                <p className="type-label-s flex flex-col gap-1">
-                  <span>{s.name}</span>
-                  <span className="text-fg-inverse/50">{s.programme}</span>
-                </p>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Figma "Ending · packaged product". The packaged-product photo is a placeholder until supplied. */
-export function Ending() {
-  const root = useRef<HTMLElement>(null);
-  useReveal(root);
-  const photo = homeMedia.packagedPhoto;
-  return (
-    <section ref={root} className="bg-brand-tint">
-      <div className="mx-auto flex max-w-screen-2xl flex-col items-center gap-6 px-4 pt-16 pb-14 text-center lg:px-20 lg:pt-24 lg:pb-20">
-        <p data-reveal className="type-label-s text-fg-brand">
-          {t.home.ending.eyebrow}
-        </p>
-        <h2
-          data-reveal
-          className="type-display-l flex flex-wrap justify-center gap-x-8 lg:type-display-xl"
-        >
-          <span className="text-fg">{t.home.ending.titleA}</span>
-          <span className="text-fg-brand">{t.home.ending.titleB}</span>
-        </h2>
-        <div
-          data-reveal
-          className="grid aspect-[9/5] w-full max-w-225 place-items-center overflow-hidden rounded-xl bg-canvas"
-        >
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" className="size-full object-cover" />
-          ) : (
-            <Camera aria-hidden className="size-10 text-line-strong" />
-          )}
-        </div>
-        <div data-reveal className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Link href={routes.studio()} className={buttonVariants({ size: "lg" })}>
-            {t.common.startDesign}
-          </Link>
-          <Link href={routes.shop()} className={buttonVariants({ size: "lg", variant: "outline" })}>
-            {t.common.browseReady}
-          </Link>
-        </div>
-        <p className="type-body-s text-fg-secondary">{t.home.ending.pickup}</p>
       </div>
     </section>
   );

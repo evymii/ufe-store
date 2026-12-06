@@ -16,6 +16,7 @@ import {
   garmentColorOptions,
   zoneColorsFor,
 } from "@/features/products/garment-colors";
+import { StudioLink, studioGarmentProps } from "@/features/studio-transition/studio-transition";
 import { LazyGarment } from "./lazy-garment";
 import { useReveal } from "./motion";
 
@@ -103,7 +104,10 @@ export function YourTurn({
           {t.home.yourTurn.title}
         </h2>
 
-        <div className="relative h-100 lg:col-start-2 lg:row-start-3 lg:h-130">
+        <div
+          {...studioGarmentProps}
+          className="relative h-100 lg:col-start-2 lg:row-start-3 lg:h-130"
+        >
           {config.isError ? (
             <p className="type-body-s grid size-full place-items-center text-center text-fg-secondary">
               {t.home.yourTurn.previewFailed}
@@ -126,9 +130,9 @@ export function YourTurn({
         >
           <p className="type-body-l text-fg-secondary">{t.home.yourTurn.body}</p>
           <div className="flex flex-col items-start gap-3">
-            <Link href={studioHref} className={buttonVariants({ size: "lg" })}>
+            <StudioLink href={studioHref} className={buttonVariants({ size: "lg" })}>
               {t.common.startDesign}
-            </Link>
+            </StudioLink>
             <Link href={routes.shop()} className={buttonVariants({ size: "lg", variant: "ghost" })}>
               {t.common.browseReady}
             </Link>

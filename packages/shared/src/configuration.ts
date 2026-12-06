@@ -115,6 +115,26 @@ export interface ConfiguredColor {
   hex: string;
 }
 
+/**
+ * A named one-tap placement spot inside a region ("Left chest", "Centre back"). Admin-defined;
+ * the editor resolves `uv` to a surface point on the region's mesh. Purely a placement aid: the
+ * resulting element is validated like any other (region bounds, capacity).
+ */
+export const anchorSchema = z.object({
+  key: z
+    .string()
+    .trim()
+    .regex(/^[a-z][a-zA-Z0-9_-]*$/, "Start with a lowercase letter; letters, numbers, - and _ only")
+    .max(40),
+  label: z.string().trim().min(1).max(40),
+  uv: vec2Schema.refine((uv) => uv.every((v) => v >= 0 && v <= 1), "UV must be within 0..1"),
+  /** Suggested logo width at this spot (cm); clamped to the product's logo limits. */
+  widthCm: z.number().positive().max(100).nullish(),
+});
+export type ConfiguredAnchor = z.infer<typeof anchorSchema>;
+
+export const MAX_ANCHORS_PER_REGION = 8;
+
 export interface ConfiguredRegion {
   id: string;
   key: string;
@@ -125,6 +145,24 @@ export interface ConfiguredRegion {
   uvMax: Vec2;
   allowedTypes: (typeof ELEMENT_TYPES)[number][];
   maxElements: number;
+  /** Named placement spots; absent in snapshots published before 2026-12-04. */
+  anchors?: ConfiguredAnchor[];
+}
+
+/**
+ * The one-tap spots the editor offers for a region: its admin-defined anchors, or — when it has
+ * none — the centre of the region labelled with the region's name.
+ */
+export function placementSpots(region: ConfiguredRegion): ConfiguredAnchor[] {
+  if (region.anchors?.length) return region.anchors;
+  return [
+    {
+      key: `${region.key}-centre`,
+      label: region.label,
+      uv: [(region.uvMin[0] + region.uvMax[0]) / 2, (region.uvMin[1] + region.uvMax[1]) / 2],
+      widthCm: null,
+    },
+  ];
 }
 
 export interface ProductConfiguration {

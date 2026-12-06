@@ -12,9 +12,17 @@ export const routes = {
     return qs ? `/shop?${qs}` : "/shop";
   },
   product: (slug: string) => `/products/${encodeURIComponent(slug)}`,
-  /** Opens the design studio; `color` pre-selects a garment colour for a fresh design. */
-  editor: (slug: string, opts: { color?: string } = {}) =>
-    `/editor/${encodeURIComponent(slug)}${opts.color ? `?color=${encodeURIComponent(opts.color)}` : ""}`,
+  /**
+   * Opens the design studio: `design` reopens a saved design, `color` pre-selects a garment
+   * colour for a fresh one.
+   */
+  editor: (slug: string, opts: { color?: string; design?: string } = {}) => {
+    const sp = new URLSearchParams();
+    if (opts.design) sp.set("design", opts.design);
+    if (opts.color) sp.set("color", opts.color);
+    const qs = sp.toString();
+    return `/editor/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
+  },
   /** Home sections that act as destinations (nav "Загвар бүтээх", footer "Захиалга шалгах"). */
   studio: () => "/#studio",
   trackOrder: () => "/#track-order",
@@ -22,7 +30,16 @@ export const routes = {
   checkout: () => "/checkout",
   order: (number: string) => `/orders/${encodeURIComponent(number.trim().toUpperCase())}`,
   account: () => "/account",
-  signIn: () => "/login",
+  signIn: (next?: string) => (next ? `/login?next=${encodeURIComponent(next)}` : "/login"),
   register: () => "/register",
   admin: () => "/admin",
+  adminLogin: (next?: string) =>
+    next ? `/admin/login?next=${encodeURIComponent(next)}` : "/admin/login",
+  adminProducts: () => "/admin/products",
+  adminNewProduct: () => "/admin/products/new",
+  adminProduct: (id: string) => `/admin/products/${encodeURIComponent(id)}`,
+  adminProductCustomize: (id: string) => `/admin/products/${encodeURIComponent(id)}/customize`,
+  adminModels: () => "/admin/models",
+  adminSettings: () => "/admin/settings",
+  adminReports: () => "/admin/reports",
 } as const;

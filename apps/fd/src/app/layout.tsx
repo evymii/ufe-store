@@ -11,7 +11,10 @@ const oswald = Oswald({
   subsets: ["latin", "cyrillic", "cyrillic-ext"],
   weight: ["500", "600"],
 });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin", "cyrillic", "cyrillic-ext"],
+});
 
 export const metadata: Metadata = {
   title: { default: t.meta.title, template: t.meta.template },

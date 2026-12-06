@@ -56,7 +56,7 @@ and typography. Array order = stacking order. No Three.js objects or screenshots
 `modules/<domain>/{*.routes,*.controller,*.service}.ts` — routes wire middleware, controllers
 parse/validate input with shared Zod schemas, services own business rules and Prisma access.
 Cross-cutting: `middleware/` (auth, error envelope, rate limiting, uploads), `storage/`
-(driver interface; local disk in dev), `modules/audit` (every admin mutation is logged).
+(driver interface: Cloudinary when `CLOUDINARY_URL` is set, images as image assets and GLB/fonts as raw files under the `ufestore/` folder; local disk otherwise and in tests), `modules/audit` (every admin mutation is logged).
 
 Security: bcrypt (12 rounds) passwords, HS256 JWT in an `httpOnly`, `SameSite=Lax` cookie
 (`Secure` in production), role checks on every `/api/admin` route, Helmet, CORS allow-list,

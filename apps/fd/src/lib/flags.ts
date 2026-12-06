@@ -14,7 +14,7 @@ export const flags = {
   wishlist: read(process.env.NEXT_PUBLIC_FEATURE_WISHLIST),
   /** Shared-designs ring on Home, share actions. */
   sharedDesigns: read(process.env.NEXT_PUBLIC_FEATURE_SHARED_DESIGNS),
-  /** "Файлаар татаж авах" (PNG/PDF/SVG export). */
+  /** "Загварын файлаа татах" (PNG/PDF/SVG export). */
   designExport: read(process.env.NEXT_PUBLIC_FEATURE_DESIGN_EXPORT),
   /** "Бидэнтэй холбогдох" custom product request. */
   customRequests: read(process.env.NEXT_PUBLIC_FEATURE_CUSTOM_REQUESTS),

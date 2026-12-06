@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { Check, Download, ShieldCheck, X } from "lucide-react";
+import type { ScrollTrigger as ScrollTriggerType } from "gsap/ScrollTrigger";
 import type { ProductConfiguration } from "@ums/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ChipGroup } from "@/components/ui/chip-group";
 import { Swatches } from "@/components/ui/swatch";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
@@ -17,12 +18,27 @@ import {
   garmentColorOptions,
   zoneColorsFor,
 } from "@/features/products/garment-colors";
-import { LazyGarment } from "./lazy-garment";
-import { useReducedMotion, useScrollScene } from "./motion";
+import { useNearViewport } from "./lazy-garment";
+import { useMotion, useReducedMotion, pinBelowHeader, useScrollScene } from "./motion";
+import {
+  STORY_COLOUR_STEP,
+  STORY_REST_STEP,
+  STORY_REST_X,
+  STORY_STEPS,
+  stepProgress,
+} from "./story-choreography";
+import { useHorizontalSwipe } from "./swipe";
+
+const StoryStage = dynamic(() => import("./story-stage").then((m) => m.StoryStage), {
+  ssr: false,
+});
 
 const STEPS = t.home.story.steps;
 const TOTAL = STEPS.length;
-const COLOUR_STEP = 2;
+const COLOUR_STEP = STORY_COLOUR_STEP;
+/** How long a swipe's smooth scroll takes to arrive (Lenis, lerp 0.12): later swipes chain from it. */
+const SWIPE_GLIDE_MS = 900;
+if (TOTAL !== STORY_STEPS) throw new Error("Scroll story copy and choreography disagree on steps");
 
 function Progress({ step }: { step: number }) {
   return (
@@ -80,7 +96,18 @@ function StepExtra({
           <ShieldCheck className="size-4" /> {s.licensed}
         </span>
       );
-    case 1:
+    case COLOUR_STEP: {
+      const options = config ? garmentColorOptions(config).slice(0, 7) : [];
+      return options.length ? (
+        <Swatches
+          label={s.steps[COLOUR_STEP].title}
+          colors={options}
+          value={colorId}
+          onChange={onColor}
+        />
+      ) : null;
+    }
+    case 2:
       return (
         <ul className="type-body-s flex flex-col gap-2 text-fg">
           <li className="flex items-center gap-2">
@@ -91,44 +118,34 @@ function StepExtra({
           </li>
         </ul>
       );
-    case 2: {
-      const options = config ? garmentColorOptions(config).slice(0, 7) : [];
-      return options.length ? (
-        <Swatches label={s.steps[2].title} colors={options} value={colorId} onChange={onColor} />
-      ) : null;
-    }
-    case 3:
-      return config?.fonts.length ? (
-        <ChipGroup
-          label={s.fontsLabel}
-          options={config.fonts.slice(0, 3).map((f) => ({ value: f.id, label: f.displayName }))}
-          value={config.fonts[0]!.id}
-          onChange={() => {}}
-        />
-      ) : null;
     case 4:
+      // Phones: each option is one row (title + button) so the step fits above the tab bar;
+      // the descriptions show from desktop width up.
       return (
         <div className="flex w-full flex-col gap-3">
-          <div className="flex flex-col items-start gap-3 rounded-lg border-2 border-brand bg-brand-tint p-5">
-            <span className="type-label-s rounded-full bg-brand px-2.5 py-1 text-fg-inverse">
+          <div className="relative mt-3 flex flex-col items-start gap-3 rounded-lg border-2 border-brand bg-brand-tint px-4 pt-5 pb-3 lg:mt-0 lg:p-5">
+            {/* Phones: the badge sits on the card's top border and takes no height. */}
+            <span className="type-label-s absolute -top-3 left-4 rounded-full bg-brand px-2.5 py-1 text-fg-inverse lg:static">
               {s.recommended}
             </span>
-            <p className="type-heading-s flex items-center gap-2 text-fg">
-              <ShieldCheck className="size-5" /> {s.makeTitle}
-            </p>
-            <p className="type-body-s text-fg-secondary">{s.makeBody}</p>
-            <Link href={routes.studio()} className={buttonVariants()}>
-              {s.makeCta}
-            </Link>
+            <div className="flex w-full items-center justify-between gap-3 lg:flex-col lg:items-start">
+              <p className="type-label-l lg:type-heading-s flex items-center gap-2 text-fg">
+                <ShieldCheck className="size-5 shrink-0" /> {s.makeTitle}
+              </p>
+              <p className="type-body-s hidden text-fg-secondary lg:block">{s.makeBody}</p>
+              <Link href={routes.studio()} className={cn(buttonVariants(), "shrink-0")}>
+                {s.makeCta}
+              </Link>
+            </div>
           </div>
           {flags.designExport && (
-            <div className="flex flex-col items-start gap-3 rounded-lg border border-line-strong bg-surface p-5">
-              <p className="type-heading-s flex items-center gap-2 text-fg">
-                <Download className="size-5" /> {s.exportTitle}
+            <div className="flex w-full items-center justify-between gap-3 rounded-lg border border-line-strong bg-surface px-4 py-3 lg:flex-col lg:items-start lg:p-5">
+              <p className="type-label-l lg:type-heading-s flex items-center gap-2 text-fg">
+                <Download className="size-5 shrink-0" /> {s.exportTitle}
               </p>
-              <p className="type-body-s text-fg-secondary">{s.exportBody}</p>
+              <p className="type-body-s hidden text-fg-secondary lg:block">{s.exportBody}</p>
               {/* UI only: export API pending (flag designExport). */}
-              <Button variant="outline" disabled>
+              <Button variant="outline" disabled className="shrink-0">
                 {s.exportCta}
               </Button>
             </div>
@@ -183,35 +200,84 @@ function StepCopy({
 
 /**
  * Figma "Scroll story (pinned · 7 states)". The section pins while the real 3D hoodie stays on
- * screen and changes per step: blank → official → coloured → final. Desktop: copy left, stage
- * right; phones: stage pinned on top with the copy below. Reduced motion: no pin, every step's
- * copy is listed and the stage shows the final garment.
+ * screen; scrolling turns it and adds to it step by step (story-choreography.ts): blank →
+ * colour → chest logo → left sleeve + logo → back + print → front again → packed. Desktop: copy
+ * left, stage right; phones: stage pinned on top with the copy below. Reduced motion: no pin,
+ * every step's copy is listed and the stage shows the finished garment from the front.
  */
 export function ScrollStory({ config }: { config: ProductConfiguration | undefined }) {
   const root = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const near = useNearViewport(stageRef);
   const reduced = useReducedMotion();
   const [step, setStep] = useState(0);
   const [colorId, setColorId] = useState<string | null>(null);
-  const shown = reduced ? TOTAL - 1 : step;
+  const shown = reduced ? STORY_REST_STEP : step;
+  /** Continuous scroll position in steps (0…TOTAL); read by the 3D stage every frame. */
+  const progress = useRef(0);
+  useEffect(() => {
+    if (reduced) progress.current = STORY_REST_X;
+  }, [reduced]);
+
+  const motion = useMotion();
+  const trigger = useRef<ScrollTriggerType | null>(null);
+  const swipeTarget = useRef<{ step: number; at: number } | null>(null);
 
   useScrollScene(root, ({ ScrollTrigger }, el) => {
     const pin = el.querySelector<HTMLElement>("[data-pin]");
     if (!pin) return;
-    ScrollTrigger.create({
+    trigger.current = ScrollTrigger.create({
       trigger: pin,
       pin: true,
-      // Pin below the sticky site header so the stage is never covered.
-      start: () => `top ${document.querySelector("header")?.offsetHeight ?? 0}`,
-      end: () => `+=${window.innerHeight * (TOTAL - 1) * 0.6}`,
-      onUpdate: (self) => setStep(Math.min(TOTAL - 1, Math.floor(self.progress * TOTAL))),
+      start: pinBelowHeader,
+      // A little more room per step than before: each step now holds a turn and a reveal.
+      end: () => `+=${window.innerHeight * (TOTAL - 1) * 0.8}`,
+      onUpdate: (self) => {
+        progress.current = self.progress * TOTAL;
+        setStep(Math.min(TOTAL - 1, Math.floor(self.progress * TOTAL)));
+      },
     });
+    return () => {
+      trigger.current = null;
+    };
   });
 
+  // Sideways swipes (trackpad, drag, touch) step through the story like scrolling does: one
+  // swipe → the next step, settled. Past either end the page moves on to the neighbouring section.
+  useHorizontalSwipe(
+    root,
+    (direction) => {
+      const st = trigger.current;
+      if (!st || !motion) return;
+      // A quick second swipe counts from where the first one is heading, not from where the
+      // smooth scroll has got to so far.
+      const pending = swipeTarget.current;
+      const current =
+        pending && performance.now() - pending.at < SWIPE_GLIDE_MS
+          ? pending.step
+          : Math.min(TOTAL - 1, Math.floor(progress.current));
+      const target = current + direction;
+      swipeTarget.current = { step: Math.max(-1, Math.min(TOTAL, target)), at: performance.now() };
+      const span = st.end - st.start;
+      const y =
+        target >= TOTAL
+          ? st.end + window.innerHeight * 0.5
+          : target < 0
+            ? st.start - window.innerHeight * 0.5
+            : st.start + span * stepProgress(target);
+      motion.scrollTo(y);
+    },
+    // Only while the story is on screen and pinned; elsewhere sideways gestures are the browser's.
+    () => !!trigger.current?.isActive,
+  );
+
+  const garmentColorId = colorId ?? (config ? defaultGarmentColorId(config) : null);
   const zoneColors = useMemo(() => {
     if (!config) return undefined;
     if (shown < COLOUR_STEP) return blankZoneColors(config);
-    return zoneColorsFor(config, colorId ?? defaultGarmentColorId(config));
-  }, [config, shown, colorId]);
+    return zoneColorsFor(config, garmentColorId);
+  }, [config, shown, garmentColorId]);
+  const garmentHex = config?.colors.find((c) => c.id === garmentColorId)?.hex ?? null;
 
   const tag = STEPS[shown]!.stageTag;
   const zoneTags = useMemo(() => {
@@ -222,15 +288,24 @@ export function ScrollStory({ config }: { config: ProductConfiguration | undefin
     });
   }, [config, zoneColors, shown]);
 
-  const extra = {
-    config,
-    colorId: colorId ?? (config ? defaultGarmentColorId(config) : null),
-    onColor: setColorId,
-  };
+  const extra = { config, colorId: garmentColorId, onColor: setColorId };
 
   const stage = (
-    <div className="relative h-79 w-full overflow-hidden rounded-xl bg-canvas lg:h-165 lg:w-180 lg:shrink-0">
-      <LazyGarment config={config} zoneColors={zoneColors} interactive={false} autoRotate />
+    <div
+      ref={stageRef}
+      // Phones: a third of the screen (never taller than before), so every step's copy fits
+      // above the tab bar without the stage changing size between steps.
+      className="relative h-[34svh] max-h-79 w-full overflow-hidden rounded-xl bg-canvas lg:h-165 lg:max-h-none lg:w-180 lg:shrink-0"
+    >
+      {near && config && zoneColors && (
+        <StoryStage
+          config={config}
+          zoneColors={zoneColors}
+          garmentHex={garmentHex}
+          lettering={t.home.story.lettering}
+          progress={progress}
+        />
+      )}
       {zoneTags.length > 0 && (
         <>
           <span className="absolute top-1/3 left-4">
@@ -265,7 +340,8 @@ export function ScrollStory({ config }: { config: ProductConfiguration | undefin
       ) : (
         <div
           data-pin
-          className="mx-auto flex h-svh max-w-screen-2xl flex-col gap-5 px-4 pt-6 lg:flex-row lg:items-center lg:gap-20 lg:p-20"
+          // touch-pan-y: a sideways finger reaches the swipe handler instead of panning.
+          className="mx-auto flex h-svh max-w-screen-2xl touch-pan-y flex-col gap-5 px-4 pt-6 lg:flex-row lg:items-center lg:gap-20 lg:p-20"
         >
           <div className="lg:hidden">
             <Progress step={step} />

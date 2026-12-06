@@ -30,20 +30,20 @@ export function AdminLoginPage() {
   });
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-neutral-50 p-4">
+    <div className="grid min-h-dvh place-items-center bg-canvas p-4">
       <form
-        className="w-full max-w-sm space-y-5 rounded-2xl border bg-white p-6 shadow-sm"
+        className="w-full max-w-sm space-y-5 rounded-2xl border bg-surface p-6 shadow-sm"
         onSubmit={(e) => {
           e.preventDefault();
           if (!login.isPending && username.trim() && password) login.mutate();
         }}
       >
         <div className="space-y-1">
-          <div className="grid size-9 place-items-center rounded-full bg-neutral-900 text-white">
+          <div className="grid size-9 place-items-center rounded-full bg-inverse text-fg-inverse">
             <Lock className="size-4" />
           </div>
           <h1 className="pt-2 text-xl font-semibold">Admin sign in</h1>
-          <p className="text-sm text-neutral-500">Store staff only.</p>
+          <p className="text-sm text-fg-secondary">Store staff only.</p>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="admin-username">Username</Label>
@@ -69,7 +69,7 @@ export function AdminLoginPage() {
           />
         </div>
         {login.isError && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             {(login.error as Error).message}
           </p>
         )}

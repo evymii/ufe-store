@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import type { CategoryInput, PublishStatus } from "@ums/shared";
+import { slugify, type CategoryInput, type PublishStatus } from "@ums/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,13 +23,6 @@ import {
   StatusBadge,
   useAdminMutation,
 } from "./common";
-
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
 
 export function CategoriesPage() {
   const q = useQuery({ queryKey: ["admin", "categories"], queryFn: adminApi.categories });
@@ -53,9 +46,9 @@ export function CategoriesPage() {
       {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}
       {q.data?.length === 0 && <EmptyState>No categories yet.</EmptyState>}
       {!!q.data?.length && (
-        <div className="overflow-hidden rounded-xl border bg-white">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface">
           <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+            <thead className="bg-canvas text-left text-xs text-fg-secondary">
               <tr>
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Slug</th>
@@ -68,7 +61,7 @@ export function CategoriesPage() {
               {q.data.map((c) => (
                 <tr key={c.id}>
                   <td className="px-4 py-2.5 font-medium">{c.name}</td>
-                  <td className="px-4 py-2.5 text-neutral-500">{c.slug}</td>
+                  <td className="px-4 py-2.5 text-fg-secondary">{c.slug}</td>
                   <td className="px-4 py-2.5 tabular-nums">{c.productCount}</td>
                   <td className="px-4 py-2.5">
                     <StatusBadge status={c.status} />

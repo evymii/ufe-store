@@ -97,25 +97,25 @@ export function validateDesignAgainstConfig(
   const issues: DesignIssue[] = [];
   const push = (path: string, message: string) => issues.push({ path, message });
 
-  if (doc.productId !== config.productId) push("productId", "Design belongs to another product");
+  if (doc.productId !== config.productId) push("productId", "Загвар өөр бараанд хамаарна");
   if (doc.configVersion !== config.version)
     push(
       "configVersion",
-      `Design targets configuration v${doc.configVersion}, expected v${config.version}`,
+      `Загвар тохиргооны v${doc.configVersion} хувилбарт зориулагдсан, одоогийнх v${config.version}`,
     );
 
   const zones = new Map(config.zones.map((z) => [z.key, z]));
   for (const [zoneKey, colorId] of Object.entries(doc.zoneColors)) {
     const zone = zones.get(zoneKey);
-    if (!zone) push(`zoneColors.${zoneKey}`, "Unknown zone");
+    if (!zone) push(`zoneColors.${zoneKey}`, "Тодорхойгүй хэсэг");
     else if (!config.tools.colors && colorId !== zone.defaultColorId)
-      push(`zoneColors.${zoneKey}`, "Colour changes are disabled for this product");
+      push(`zoneColors.${zoneKey}`, "Энэ барааны өнгийг өөрчлөх боломжгүй");
     else if (!zone.colorIds.includes(colorId))
-      push(`zoneColors.${zoneKey}`, "Colour is not available for this zone");
+      push(`zoneColors.${zoneKey}`, "Энэ хэсэгт уг өнгө байхгүй");
   }
 
   if (doc.elements.length > config.limits.maxElements)
-    push("elements", `At most ${config.limits.maxElements} elements are allowed`);
+    push("elements", `Хамгийн ихдээ ${config.limits.maxElements} давхарга нэмнэ`);
 
   const ids = new Set<string>();
   const regions = new Map(config.regions.map((r) => [r.id, r]));
@@ -126,47 +126,53 @@ export function validateDesignAgainstConfig(
 
   doc.elements.forEach((el, i) => {
     const p = `elements.${i}`;
-    if (ids.has(el.id)) push(`${p}.id`, "Duplicate element id");
+    if (ids.has(el.id)) push(`${p}.id`, "Давхаргын давхардсан дугаар");
     ids.add(el.id);
 
     const region = regions.get(el.regionId);
     if (!region) {
-      push(`${p}.regionId`, "Unknown placement region");
+      push(`${p}.regionId`, "Тодорхойгүй байрлуулах хэсэг");
     } else {
       if (region.meshName !== el.meshName)
-        push(`${p}.meshName`, "Element is not on its region's mesh");
+        push(`${p}.meshName`, "Давхарга өөрийн хэсэг дээрээ биш байна");
       if (!region.allowedTypes.includes(el.type))
-        push(`${p}.type`, `${el.type} elements are not allowed in “${region.label}”`);
-      if (!isUvInRegion(el.uv, region)) push(`${p}.uv`, `Element is outside “${region.label}”`);
+        push(
+          `${p}.type`,
+          `«${region.label}» хэсэгт ${el.type === "logo" ? "лого" : "бичээс"} байрлуулах боломжгүй`,
+        );
+      if (!isUvInRegion(el.uv, region))
+        push(`${p}.uv`, `Давхарга «${region.label}» хэсгээс гадуур байна`);
       const count = (regionCounts.get(region.id) ?? 0) + 1;
       regionCounts.set(region.id, count);
       if (count > region.maxElements)
-        push(`${p}.regionId`, `“${region.label}” allows at most ${region.maxElements} elements`);
+        push(
+          `${p}.regionId`,
+          `«${region.label}» хэсэгт хамгийн ихдээ ${region.maxElements} давхарга байна`,
+        );
     }
 
     if (el.type === "logo") {
-      if (!config.tools.logos) push(p, "Logos are disabled for this product");
+      if (!config.tools.logos) push(p, "Энэ бараанд лого нэмэх боломжгүй");
       const logo = logos.get(el.logoId);
-      if (!logo) push(`${p}.logoId`, "Logo is not available for this product");
+      if (!logo) push(`${p}.logoId`, "Энэ лого уг бараанд байхгүй");
       else if (
         el.tintColorId !== null &&
         (!logo.tintable || !logo.colorIds.includes(el.tintColorId))
       )
-        push(`${p}.tintColorId`, "Colour is not permitted for this logo");
+        push(`${p}.tintColorId`, "Энэ логонд уг өнгийг хэрэглэх боломжгүй");
       if (!inRange(el.widthCm, config.limits.logoWidthCm))
-        push(`${p}.widthCm`, "Logo size is outside the allowed range");
+        push(`${p}.widthCm`, "Логоны хэмжээ зөвшөөрөгдсөн хязгаараас гадуур байна");
     } else {
-      if (!config.tools.text) push(p, "Text is disabled for this product");
-      if (!fontIds.has(el.fontId)) push(`${p}.fontId`, "Font is not available for this product");
-      if (!colorIds.has(el.colorId))
-        push(`${p}.colorId`, "Colour is not available for this product");
-      if (!el.text.trim()) push(`${p}.text`, "Text can’t be empty");
+      if (!config.tools.text) push(p, "Энэ бараанд бичээс нэмэх боломжгүй");
+      if (!fontIds.has(el.fontId)) push(`${p}.fontId`, "Энэ фонт уг бараанд байхгүй");
+      if (!colorIds.has(el.colorId)) push(`${p}.colorId`, "Энэ өнгө уг бараанд байхгүй");
+      if (!el.text.trim()) push(`${p}.text`, "Бичээс хоосон байж болохгүй");
       if (el.text.length > config.limits.maxTextLength)
-        push(`${p}.text`, `Text is limited to ${config.limits.maxTextLength} characters`);
+        push(`${p}.text`, `Бичээс ${config.limits.maxTextLength} хүртэл тэмдэгттэй байна`);
       if (el.text.split("\n").length > config.limits.maxTextLines)
-        push(`${p}.text`, `Text is limited to ${config.limits.maxTextLines} lines`);
+        push(`${p}.text`, `Бичээс ${config.limits.maxTextLines} хүртэл мөртэй байна`);
       if (!inRange(el.sizeCm, config.limits.textSizeCm))
-        push(`${p}.sizeCm`, "Text size is outside the allowed range");
+        push(`${p}.sizeCm`, "Бичээсний хэмжээ зөвшөөрөгдсөн хязгаараас гадуур байна");
     }
   });
 

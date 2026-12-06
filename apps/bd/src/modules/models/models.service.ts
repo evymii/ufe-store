@@ -5,15 +5,18 @@ import {
   cameraPresetsSchema,
   type CameraPresets,
   type ModelUpdateInput,
+  type ModelOptimizationReport,
   type ModelValidationReport,
   type ProductModelDto,
 } from "@ums/shared";
+import { createHash } from "node:crypto";
 import { prisma } from "../../config/prisma";
-import { storage } from "../../storage/storage";
+import { archive, storage } from "../../storage/storage";
 import { AppError } from "../../utils/errors";
 import { audit } from "../audit/audit.service";
-import { storeAsset, toAssetDto } from "../assets/asset.service";
+import { detectFile, storeAsset, toAssetDto } from "../assets/asset.service";
 import { validateGlb } from "./model-validator";
+import { optimizeGlb } from "./model-optimizer";
 
 const include = {
   asset: true,
@@ -27,6 +30,8 @@ export const toModelDto = (m: ModelRow): ProductModelDto => ({
   version: m.version,
   status: m.status,
   asset: toAssetDto(m.asset),
+  optimization: (m.optimization as ModelOptimizationReport | null) ?? null,
+  hasMaster: !!m.masterKey,
   meshNames: m.meshNames,
   validation: (m.validation as ModelValidationReport | null) ?? null,
   cameraPresets: parsePresets(m.cameraPresets),
@@ -75,18 +80,57 @@ export async function get(id: string) {
   return toModelDto(await getOrThrow(id));
 }
 
-export async function create(req: Request, file: Express.Multer.File, name: string) {
+const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+/**
+ * Optimises an uploaded GLB (model-optimizer.ts), archives the lossless master and stores the
+ * web copy as the model's public asset. Validation runs on the web copy — what customers load.
+ */
+async function ingest(req: Request, file: Express.Multer.File) {
+  detectFile("MODEL", file.buffer); // content check before the (slow) optimisation
+  let optimized;
+  try {
+    optimized = await optimizeGlb(new Uint8Array(file.buffer), storage.maxBytes ?? null);
+  } catch (error) {
+    throw AppError.unprocessable(`The GLB could not be read: ${(error as Error).message}`);
+  }
+  const { master, web, report } = optimized;
+  if (storage.maxBytes && web.byteLength > storage.maxBytes)
+    throw AppError.unprocessable(
+      `Even optimised for the web this model is ${mb(web.byteLength)}; the storage plan accepts ` +
+        `${mb(storage.maxBytes)} per file. Export it with fewer or smaller textures.`,
+    );
+
+  const masterSum = createHash("sha256").update(master).digest("hex");
+  const masterKey = `models/${masterSum.slice(0, 2)}/${masterSum}.glb`;
+  if (!(await archive.exists(masterKey)))
+    await archive.put(masterKey, Buffer.from(master), "model/gltf-binary");
+
   const asset = await storeAsset({
     kind: "MODEL",
-    buffer: file.buffer,
+    buffer: Buffer.from(web),
     originalName: file.originalname,
     userId: req.user?.id,
   });
-  const report = await validateGlb(file.buffer);
+  const validation = await validateGlb(web);
+  return {
+    asset,
+    validation,
+    fields: {
+      masterKey,
+      masterBytes: master.byteLength,
+      optimization: report as unknown as Prisma.InputJsonValue,
+    },
+  };
+}
+
+export async function create(req: Request, file: Express.Multer.File, name: string) {
+  const { asset, validation: report, fields } = await ingest(req, file);
   const row = await prisma.productModel.create({
     data: {
       name,
       assetId: asset.id,
+      ...fields,
       status: statusFrom(report),
       meshNames: report.meshes.map((m) => m.name),
       validation: report as unknown as Prisma.InputJsonValue,
@@ -97,6 +141,7 @@ export async function create(req: Request, file: Express.Multer.File, name: stri
   await audit(req, "model.create", "ProductModel", row.id, {
     name,
     assetId: asset.id,
+    masterKey: fields.masterKey,
     ok: report.ok,
   });
   return toModelDto(row);
@@ -105,17 +150,12 @@ export async function create(req: Request, file: Express.Multer.File, name: stri
 /** Uploading a new file bumps the model version; the previous asset is retained. */
 export async function replaceFile(req: Request, id: string, file: Express.Multer.File) {
   const existing = await getOrThrow(id);
-  const asset = await storeAsset({
-    kind: "MODEL",
-    buffer: file.buffer,
-    originalName: file.originalname,
-    userId: req.user?.id,
-  });
-  const report = await validateGlb(file.buffer);
+  const { asset, validation: report, fields } = await ingest(req, file);
   const row = await prisma.productModel.update({
     where: { id },
     data: {
       assetId: asset.id,
+      ...fields,
       version: existing.version + 1,
       status: statusFrom(report),
       meshNames: report.meshes.map((m) => m.name),
@@ -132,6 +172,14 @@ export async function replaceFile(req: Request, id: string, file: Express.Multer
     ok: report.ok,
   });
   return toModelDto(row);
+}
+
+/** The archived lossless master of the model's current file. */
+export async function master(id: string) {
+  const row = await getOrThrow(id);
+  if (!row.masterKey) throw AppError.notFound("Master file");
+  const base = row.asset.originalName.replace(/\.glb$/i, "").replace(/[^\w.-]+/g, "-") || "model";
+  return { body: await archive.get(row.masterKey), fileName: `${base}-master-v${row.version}.glb` };
 }
 
 export async function revalidate(req: Request, id: string) {

@@ -9,6 +9,8 @@ import { ApiError } from "@/lib/api/client";
 import { useSession } from "@/hooks/use-session";
 import { useEditorStore } from "./editor-store";
 import { writeDraft } from "./persistence";
+import { t } from "@/i18n";
+import { routes } from "@/lib/routes";
 
 const LOCAL_DEBOUNCE_MS = 600;
 const SERVER_AUTOSAVE_MS = 5000;
@@ -38,9 +40,7 @@ export function useDesignPersistence(productKey: string) {
       const { doc: current, config, design } = state;
       if (!current || !config || saving.current) return false;
       if (!user) {
-        router.push(
-          `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`,
-        );
+        router.push(routes.signIn(window.location.pathname + window.location.search));
         return false;
       }
       const issues = validateDesignAgainstConfig(current, config);
@@ -75,7 +75,7 @@ export function useDesignPersistence(productKey: string) {
         const message =
           err instanceof ApiError
             ? (err.detailLines[0] ?? err.message)
-            : "Could not save. Your work is kept on this device.";
+            : t.editor.notices.saveFailed;
         state.setSave({ status: "error", message });
         if (!opts.silent) state.notify(message, "error");
         return false;

@@ -22,6 +22,7 @@
   /* UFE colour utilities: bg-canvas, text-fg-secondary, border-line-strong, bg-brand, … */
   --color-page: var(--ufe-bg-page);
   --color-canvas: var(--ufe-bg-canvas);
+  --color-studio: var(--ufe-bg-studio);
   --color-surface: var(--ufe-bg-surface);
   --color-inverse: var(--ufe-bg-inverse);
   --color-fg: var(--ufe-text-primary);
@@ -85,6 +86,9 @@
   --ufe-bg-surface: #ffffff;
   --ufe-bg-muted: #dce9f9;
   --ufe-bg-inverse: #0e1014;
+  /* Neutral photo-studio backdrop for product photography (Home close-up); product-owner pick,
+     not in Figma 00 Foundations. */
+  --ufe-bg-studio: #efefef;
   --ufe-text-primary: #0e1014;
   --ufe-text-secondary: #565c68;
   --ufe-text-tertiary: #6a7180;
@@ -232,6 +236,16 @@
   text-transform: uppercase;
 }
 
+/* Monospaced, widely tracked uppercase statement title (Home "Mission"). */
+@utility type-mono-title {
+  font-family: var(--font-mono);
+  font-weight: 300;
+  font-size: clamp(1.375rem, 1rem + 1.2vw, 2rem);
+  line-height: 1.6;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
 /* Figma "UFE/Quote" (student quotes on dark). */
 @utility type-quote {
   font-family: var(--font-sans);
@@ -242,6 +256,24 @@
 
 /* Brand → ink diagonal used by the hero video, the close-up and video cards (also their
    placeholder until the real media is supplied). */
+/* Viewport height below the sticky site header (h-14, lg:h-18); pinned scroll scenes. */
+@utility h-below-header {
+  height: calc(100svh - --spacing(14));
+  @media (width >= 64rem) {
+    height: calc(100svh - --spacing(18));
+  }
+}
+
+/* Hero slide progress line: fills left → right (duration set per slide in hero.tsx). */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @utility bg-hero {
   background-image: linear-gradient(
     158deg,

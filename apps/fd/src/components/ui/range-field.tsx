@@ -30,8 +30,8 @@ export function RangeField({
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs">
-        <Label className="text-xs font-medium text-neutral-600">{label}</Label>
-        <span className="tabular-nums text-neutral-500">{format(value)}</span>
+        <Label className="type-body-s text-fg-secondary">{label}</Label>
+        <span className="type-body-s tabular-nums text-fg-secondary">{format(value)}</span>
       </div>
       <Slider
         value={[value]}

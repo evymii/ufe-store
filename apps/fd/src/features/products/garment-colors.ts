@@ -56,6 +56,26 @@ function luminance(hex: string): number {
 }
 
 /**
+ * Of `candidateIds`, the colour that stands out most against `againstHex` (largest luminance
+ * difference), e.g. a logo tint that reads on the garment. Null when none is known.
+ */
+export function mostContrastingColorId(
+  config: ProductConfiguration,
+  candidateIds: readonly string[],
+  againstHex: string,
+): string | null {
+  const base = luminance(againstHex);
+  let best: { id: string; diff: number } | null = null;
+  for (const id of candidateIds) {
+    const hex = config.colors.find((c) => c.id === id)?.hex;
+    if (!hex) continue;
+    const diff = Math.abs(luminance(hex) - base);
+    if (!best || diff > best.diff) best = { id, diff };
+  }
+  return best?.id ?? null;
+}
+
+/**
  * "Blank garment": every zone in its lightest permitted colour (the first scroll-story state).
  * Zones keep their default when none of their colours is known.
  */

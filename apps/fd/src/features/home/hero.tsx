@@ -1,24 +1,35 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { ArrowDown, Pause, Play } from "lucide-react";
+import { getImageProps } from "next/image";
+import { ArrowDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { t } from "@/i18n";
-import { homeMedia } from "./content";
+import { heroSlides, heroSlideMs, type HeroSlide } from "./content";
 import { useReducedMotion, useScrollScene } from "./motion";
+import { useHorizontalSwipe } from "./swipe";
 
-/** Figma "Hero · Video": muted looping campus video over the brand gradient. */
+/**
+ * Figma "Hero": full-bleed garment photos that crossfade on their own and can be swiped (mouse
+ * drag, touch, two-finger trackpad swipe, arrow keys). Thin glass progress lines at the bottom
+ * show how long each photo stays and jump to one when pressed.
+ */
 export function Hero() {
   const root = useRef<HTMLElement>(null);
-  const video = useRef<HTMLVideoElement>(null);
   const reduced = useReducedMotion();
-  const media = homeMedia.heroVideo;
-  const [paused, setPaused] = useState(false);
-  // Reduced motion: never autoplay; the poster stays until the visitor presses play.
-  const playing = !!media && !reduced && !paused;
+  const count = heroSlides.length;
+  const [index, setIndex] = useState(0);
+  const [offscreen, setOffscreen] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
+  // Reduced motion: photos change only when the visitor swipes or presses a line.
+  const autoplay = count > 1 && !reduced;
+  const running = autoplay && !offscreen && !tabHidden;
+
+  const go = useCallback((n: number) => setIndex(((n % count) + count) % count), [count]);
+  const step = useCallback((d: 1 | -1) => setIndex((i) => (i + d + count) % count), [count]);
 
   useScrollScene(root, ({ gsap }) => {
     gsap.from("[data-hero-line]", {
@@ -30,49 +41,35 @@ export function Hero() {
     });
   });
 
-  const toggle = () => {
-    const el = video.current;
+  // Don't advance while nobody can see it.
+  useEffect(() => {
+    const el = root.current;
     if (!el) return;
-    if (el.paused) {
-      void el.play();
-      setPaused(false);
-    } else {
-      el.pause();
-      setPaused(true);
-    }
-  };
+    const io = new IntersectionObserver(([entry]) => setOffscreen(!entry?.isIntersecting));
+    io.observe(el);
+    const onVisibility = () => setTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  // Trackpad swipe, mouse drag, touch swipe (swipe.ts).
+  useHorizontalSwipe(root, step, () => count > 1);
 
   return (
     <section
       ref={root}
-      className="relative isolate flex h-165 flex-col items-center justify-end gap-4 overflow-hidden bg-hero px-4 py-6 text-center text-fg-inverse lg:h-190 lg:gap-6 lg:px-20 lg:pt-20 lg:pb-16"
+      className="relative isolate flex h-165 touch-pan-y flex-col items-center justify-end gap-4 overflow-hidden bg-hero px-4 pt-6 pb-10 text-center text-fg-inverse lg:h-190 lg:gap-6 lg:px-20 lg:pt-20 lg:pb-16"
     >
-      {media && (
-        <>
-          <video
-            ref={video}
-            className="absolute inset-0 -z-10 size-full object-cover"
-            poster={media.poster}
-            autoPlay={playing}
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            aria-hidden
-          >
-            <source src={media.mobile} media="(max-width: 767px)" type="video/mp4" />
-            <source src={media.desktop} type="video/mp4" />
-          </video>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={playing ? t.common.pause : t.common.play}
-            className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-fg-inverse/15 backdrop-blur-sm transition-colors hover:bg-fg-inverse/25 lg:top-8 lg:right-20 lg:size-12"
-          >
-            {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
-          </button>
-        </>
-      )}
+      <div aria-hidden className="absolute inset-0 -z-10">
+        {heroSlides.map((slide, i) => (
+          <SlideImage key={slide.desktop.src} slide={slide} active={i === index} first={i === 0} />
+        ))}
+        {/* Keeps the white headline readable on light photos. */}
+        <div className="absolute inset-0 bg-linear-to-t from-inverse/70 via-inverse/20 via-45% to-transparent to-75%" />
+      </div>
 
       <p data-hero-line className="type-label-s">
         {t.home.hero.eyebrow}
@@ -101,6 +98,91 @@ export function Hero() {
       >
         {t.home.hero.scrollCue} <ArrowDown className="size-4" />
       </a>
+
+      {count > 1 && (
+        <div
+          role="group"
+          aria-label={t.home.hero.slides}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") step(1);
+            else if (e.key === "ArrowLeft") step(-1);
+            else return;
+            e.preventDefault();
+          }}
+          className="absolute inset-x-0 bottom-2 flex justify-center gap-2 lg:bottom-5"
+        >
+          {heroSlides.map((slide, i) => (
+            <button
+              key={slide.desktop.src}
+              type="button"
+              aria-label={t.home.hero.slide(i + 1, count)}
+              aria-current={i === index ? "true" : undefined}
+              onClick={() => go(i)}
+              className="group grid h-6 w-10 place-items-center lg:w-16"
+            >
+              <span className="relative h-0.5 w-full overflow-hidden rounded-full bg-fg-inverse/20 backdrop-blur-sm transition-colors group-hover:bg-fg-inverse/35">
+                <span
+                  // A new key per slide restarts the fill from empty.
+                  key={i === index ? `active-${index}` : "idle"}
+                  data-hero-progress={i === index ? "active" : i < index ? "done" : "next"}
+                  onAnimationEnd={i === index ? () => step(1) : undefined}
+                  style={
+                    i === index && autoplay
+                      ? ({ "--hero-slide-duration": `${heroSlideMs}ms` } as CSSProperties)
+                      : undefined
+                  }
+                  className={cn(
+                    "absolute inset-0 origin-left rounded-full bg-fg-inverse/70",
+                    i > index && "scale-x-0",
+                    i === index &&
+                      autoplay &&
+                      "animate-[hero-progress_var(--hero-slide-duration)_linear_forwards]",
+                    i === index && autoplay && !running && "[animation-play-state:paused]",
+                  )}
+                />
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
     </section>
+  );
+}
+
+/** One slide as an art-directed <picture>: the landscape crop from tablet width up. */
+function SlideImage({
+  slide,
+  active,
+  first,
+}: {
+  slide: HeroSlide;
+  active: boolean;
+  first: boolean;
+}) {
+  const common = { alt: "", sizes: "100vw" };
+  const {
+    props: { srcSet: desktop },
+  } = getImageProps({ ...common, src: slide.desktop });
+  const {
+    props: { srcSet: mobile, ...img },
+  } = getImageProps({
+    ...common,
+    src: slide.mobile,
+    // The first photo is the page's largest paint; the others load right after.
+    loading: first ? "eager" : "lazy",
+    fetchPriority: first ? "high" : "low",
+  });
+  return (
+    <picture
+      className={cn(
+        "absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none",
+        active ? "opacity-100" : "opacity-0",
+      )}
+    >
+      <source media="(min-width: 768px)" srcSet={desktop} sizes="100vw" />
+      <source srcSet={mobile} sizes="100vw" />
+      {/* eslint-disable-next-line jsx-a11y/alt-text -- alt="" comes from getImageProps */}
+      <img {...img} draggable={false} className="size-full object-cover" />
+    </picture>
   );
 }

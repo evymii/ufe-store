@@ -23,10 +23,8 @@ import {
   type ProductConfiguration,
   type QuoteDto,
   type QuoteLineDto,
-  type ShippingAddress,
 } from "@ums/shared";
 import { prisma } from "../../config/prisma";
-import { env } from "../../config/env";
 import { AppError } from "../../utils/errors";
 import { audit } from "../audit/audit.service";
 import { assetUrl } from "../assets/asset.service";
@@ -75,14 +73,17 @@ async function priceLines(db: Db, items: CartLineInput[]): Promise<PricedLine[]>
       product.category.deletedAt ||
       product.category.status !== "PUBLISHED"
     )
-      problem = "This product is no longer available";
+      problem = "Энэ бараа худалдаанаас гарсан байна";
     else if (!variant || variant.productId !== product.id || variant.deletedAt || !variant.active)
-      problem = "This size is no longer available";
+      problem = "Энэ хэмжээ худалдаанаас гарсан байна";
 
     const already = variant ? (claimed.get(variant.id) ?? 0) : 0;
     const available = variant && !problem ? Math.max(0, variant.stock - already) : 0;
     if (!problem && available < item.quantity)
-      problem = available === 0 ? "Sold out in this size" : `Only ${available} left in this size`;
+      problem =
+        available === 0
+          ? "Энэ хэмжээ дууссан"
+          : `Энэ хэмжээнээс ${available} ширхэг л үлдсэн байна`;
     if (variant) claimed.set(variant.id, already + item.quantity);
 
     let design: DesignDocument | null = null;
@@ -125,16 +126,19 @@ async function checkDesign(
   raw: unknown,
 ): Promise<{ design: DesignDocument; config: ProductConfiguration } | { problem: string }> {
   const parsed = designDocumentSchema.safeParse(raw);
-  if (!parsed.success) return { problem: "The saved design is damaged — please redesign it" };
+  if (!parsed.success) return { problem: "Хадгалсан загвар гэмтсэн байна — дахин бүтээнэ үү" };
   const doc = parsed.data;
-  if (doc.productId !== productId) return { problem: "The design belongs to another product" };
+  if (doc.productId !== productId) return { problem: "Загвар өөр бараанд хамаарна" };
   const release = await db.configurationRelease.findFirst({
     where: { productId, version: doc.configVersion },
   });
-  if (!release) return { problem: "This design was made for an older version of the product" };
+  if (!release)
+    return {
+      problem: "Энэ загвар барааны хуучин хувилбарт зориулагдсан — засварлагчид нээж шинэчилнэ үү",
+    };
   const config = release.snapshot as unknown as ProductConfiguration;
   const issues = validateDesignAgainstConfig(doc, config);
-  if (issues.length) return { problem: `Design problem: ${issues[0]!.message}` };
+  if (issues.length) return { problem: `Загварын алдаа: ${issues[0]!.message}` };
   return { design: doc, config };
 }
 
@@ -143,14 +147,13 @@ function totals(lines: PricedLine[]) {
   if (currencies.size > 1)
     throw AppError.badRequest("Items in different currencies cannot be ordered together");
   const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
-  const shipping = lines.length ? env.SHIPPING_FLAT_FEE : 0;
+  // Orders are collected from the campus shop: no delivery fee. No tax is charged yet.
   const tax = 0;
   return {
     currency: lines[0]?.currency ?? DEFAULT_CURRENCY,
     subtotal,
-    shipping,
     tax,
-    total: subtotal + shipping + tax,
+    total: subtotal + tax,
   };
 }
 
@@ -198,7 +201,7 @@ export async function checkout(req: Request, input: CheckoutInput): Promise<Orde
   if (existing) {
     // A retried submission (double click, flaky network) gets the original order back.
     if (existing.email !== input.customer.email)
-      throw AppError.conflict("This checkout was already submitted");
+      throw AppError.conflict("Энэ захиалга аль хэдийн илгээгдсэн");
     return toOrderDto(existing);
   }
 
@@ -223,7 +226,7 @@ export async function checkout(req: Request, input: CheckoutInput): Promise<Orde
             where: { id: variantId, stock: { gte: qty } },
             data: { stock: { decrement: qty } },
           });
-          if (!count) throw AppError.conflict("An item just sold out — please review your cart");
+          if (!count) throw AppError.conflict("Нэг бараа дөнгөж сая дууслаа — сагсаа шалгана уу");
         }
 
         const created = await tx.order.create({
@@ -233,13 +236,12 @@ export async function checkout(req: Request, input: CheckoutInput): Promise<Orde
             customerName: input.customer.name,
             email: input.customer.email,
             phone: input.customer.phone ?? null,
+            department: input.customer.department ?? null,
             customerNote: input.note ?? null,
             currency: sums.currency,
             subtotal: sums.subtotal,
-            shipping: sums.shipping,
             tax: sums.tax,
             total: sums.total,
-            shippingAddress: input.shippingAddress as Prisma.InputJsonValue,
             idempotencyKey: input.idempotencyKey,
             items: {
               create: lines.map((l) => ({
@@ -358,6 +360,7 @@ export async function adminList(query: AdminOrderListQuery) {
     status: o.status,
     customerName: o.customerName,
     email: o.email,
+    department: o.department,
     itemCount: o.items.reduce((s, i) => s + i.quantity, 0),
     customized: o.items.some((i) => i.designSnapshot !== null),
     total: o.total,
@@ -501,6 +504,7 @@ function toItemDto(i: OrderRow["items"][number]): OrderItemDto {
   return {
     id: i.id,
     productId: i.productId,
+    variantId: i.variantId,
     name: snap.name,
     slug: snap.slug,
     size: snap.size,
@@ -509,6 +513,7 @@ function toItemDto(i: OrderRow["items"][number]): OrderItemDto {
     quantity: i.quantity,
     unitPrice: i.unitPrice,
     lineTotal: i.lineTotal,
+    designDocument: design,
     design: design
       ? summariseDesign(
           design,
@@ -525,13 +530,12 @@ function toOrderDto(o: OrderRow): OrderDto {
     status: o.status,
     currency: o.currency,
     subtotal: o.subtotal,
-    shipping: o.shipping,
     tax: o.tax,
     total: o.total,
     customerName: o.customerName,
     email: o.email,
     phone: o.phone,
-    shippingAddress: o.shippingAddress as unknown as ShippingAddress,
+    department: o.department,
     note: o.customerNote,
     items: o.items.map(toItemDto),
     createdAt: o.createdAt.toISOString(),
@@ -572,14 +576,16 @@ export async function orderStats() {
     prisma.order.count({ where: { status: { in: ["PAID", "IN_REVIEW", "IN_PRODUCTION"] } } }),
     prisma.order.aggregate({
       _sum: { total: true },
-      where: { status: { in: ["PAID", "IN_REVIEW", "IN_PRODUCTION", "SHIPPED", "DELIVERED"] } },
+      where: {
+        status: { in: ["PAID", "IN_REVIEW", "IN_PRODUCTION", "READY_FOR_PICKUP", "PICKED_UP"] },
+      },
     }),
   ]);
   return {
     total,
     awaitingPayment,
     open,
-    revenue: revenue._sum.total ?? 0,
+    revenue: revenue._sum?.total ?? 0,
     currency: DEFAULT_CURRENCY,
   };
 }

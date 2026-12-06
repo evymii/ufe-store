@@ -49,7 +49,8 @@ export function createApp() {
 
   app.use(
     "/api",
-    cors({ origin: corsOrigins, credentials: true }),
+    // Content-Disposition carries the file name of downloads (CSV export) to the web app.
+    cors({ origin: corsOrigins, credentials: true, exposedHeaders: ["Content-Disposition"] }),
     express.json({ limit: "512kb" }),
     cookieParser(),
     apiLimiter,

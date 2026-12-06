@@ -3,21 +3,29 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
-import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import type { DesignDocument, ProductConfiguration } from "@ums/shared";
 import { intersectionToHit } from "../lib/placement";
 import {
+  contrastingColorId,
   resolveRegion,
   useDragStore,
   useEditorStore,
   useHoverStore,
   type SurfaceHit,
 } from "../state/editor-store";
+import { t } from "@/i18n";
 import { DecalElement } from "./decal-element";
 import { createRegionOverlayTexture } from "../lib/region-overlay";
-import { applyFabricColor, createFabricMaterial } from "../lib/fabric-material";
+import { registerGarmentMeshes } from "../lib/spot-hit";
+import {
+  applyFabricColor,
+  createFabricMaterial,
+  easeFabricColor,
+  fabricColorFor,
+} from "../lib/fabric-material";
 
-interface GarmentMesh {
+export interface GarmentMesh {
   name: string;
   geometry: THREE.BufferGeometry;
   matrix: THREE.Matrix4;
@@ -40,7 +48,7 @@ function stopOrbit(controls: unknown) {
 }
 
 /** Collects named meshes with their transforms relative to the glTF scene root. */
-function useGarmentMeshes(url: string, config: ProductConfiguration): GarmentMesh[] {
+export function useGarmentMeshes(url: string, config: ProductConfiguration): GarmentMesh[] {
   const { scene } = useGLTF(url);
   return useMemo(() => {
     scene.updateMatrixWorld(true);
@@ -65,21 +73,33 @@ function useGarmentMeshes(url: string, config: ProductConfiguration): GarmentMes
   }, [scene, config.zones]);
 }
 
-function FabricMesh({
+export function FabricMesh({
   mesh,
   hex,
-  overlay,
+  overlay = null,
+  easeColor = false,
   children,
 }: {
   mesh: GarmentMesh;
   hex: string | null;
-  overlay: THREE.Texture | null;
+  overlay?: THREE.Texture | null;
+  /** Blend colour changes over a few frames (display stages) instead of switching at once. */
+  easeColor?: boolean;
   children?: React.ReactNode;
 }) {
   // One material per mesh for its lifetime (keeps the model's maps); colour changes mutate it.
   const material = useMemo(() => createFabricMaterial(mesh.sourceMaterial), [mesh.sourceMaterial]);
   useEffect(() => () => material.dispose(), [material]);
-  useEffect(() => applyFabricColor(material, hex), [hex, material]);
+  const target = useRef<THREE.Color | null>(null);
+  useEffect(() => {
+    // The first colour is applied at once; later ones blend when easing is on.
+    if (!easeColor || !target.current) applyFabricColor(material, hex);
+    target.current = fabricColorFor(material, hex);
+  }, [hex, material, easeColor]);
+  useFrame((_, dt) => {
+    if (easeColor && target.current)
+      easeFabricColor(material, target.current, 1 - Math.exp(-dt * 6));
+  });
 
   // A mesh created from a geometry with morph targets needs its influences array, or three.js
   // throws on every frame. (Prepared models have their blend shapes baked out already.)
@@ -150,6 +170,7 @@ function firstElementHit(e: ThreeEvent<PointerEvent>): string | null {
 
 export function Garment({ config, doc }: { config: ProductConfiguration; doc: DesignDocument }) {
   const meshes = useGarmentMeshes(config.model.url, config);
+  useEffect(() => registerGarmentMeshes(meshes), [meshes]);
   const selectedId = useEditorStore((s) => s.selectedId);
   const interaction = useEditorStore((s) => s.interaction);
   const drag = useDragStore();
@@ -189,7 +210,11 @@ export function Garment({ config, doc }: { config: ProductConfiguration; doc: De
         type: "logo" as const,
         logoId: logo.id,
         widthCm: config.limits.logoWidthCm.default,
-        tintColorId: logo.tintable ? (logo.colorIds[0] ?? null) : null,
+        // Same contrast-aware default the placed logo gets (previewed against the body).
+        tintColorId: logo.tintable
+          ? (contrastingColorId(config, doc, config.zones[0]?.meshNames[0] ?? "", logo.colorIds) ??
+            null)
+          : null,
         regionId: "",
         meshName: "",
         position: [0, 0, 0] as [number, number, number],
@@ -207,7 +232,7 @@ export function Garment({ config, doc }: { config: ProductConfiguration; doc: De
     return {
       id: "__ghost",
       type: "text" as const,
-      text: "YOUR TEXT",
+      text: t.editor.text.placeholder,
       fontId: font.id,
       colorId: color.id,
       sizeCm: config.limits.textSizeCm.default,
@@ -224,7 +249,7 @@ export function Garment({ config, doc }: { config: ProductConfiguration; doc: De
       hidden: false,
       locked: false,
     };
-  }, [pending, config]);
+  }, [pending, config, doc]);
 
   // Highlight where the pending/dragged element type may go.
   const activeType =
