@@ -1,59 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Globe, Heart, House, LayoutGrid, Search, ShoppingBag, User } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Heart, House, LayoutGrid, ShoppingBag, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
-import { flags } from "@/lib/flags";
 import { t } from "@/i18n";
 import { useSession } from "@/hooks/use-session";
 import { useCartCount } from "@/features/cart/cart-store";
+import { SearchButton } from "@/features/search/search-dialog";
+import { useSavedCount } from "@/features/wishlist/wishlist-store";
 import { Logo } from "./logo";
-import type { NavLink } from "./store-nav";
+import { activeNavKey, storeNav } from "./store-nav";
 
 const iconLink =
-  "grid size-11 place-items-center rounded-full text-fg transition-colors hover:bg-canvas";
+  "relative grid size-11 place-items-center rounded-full text-fg transition-colors hover:bg-canvas aria-[current=page]:text-fg-brand";
 
-function CartCount({ count }: { count: number }) {
+/** Count on an icon's top-right corner (saved products, cart pieces); nothing at zero. */
+function IconBadge({ count, className }: { count: number; className?: string }) {
   if (count <= 0) return null;
   return (
-    <span className="type-label-s grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-fg-inverse tabular-nums">
+    <span
+      aria-hidden
+      className={cn(
+        "type-label-s absolute top-1 right-0 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-brand px-1 text-fg-inverse tabular-nums ring-2 ring-page",
+        className,
+      )}
+    >
       {count > 99 ? "99+" : count}
     </span>
   );
 }
 
-function LanguageBadge({ withIcon }: { withIcon?: boolean }) {
-  // One language today; becomes a switcher when English lands (see src/i18n/index.ts).
-  return (
-    <span
-      className="type-label-m inline-flex items-center gap-1 text-fg-secondary"
-      aria-label={t.nav.language}
-    >
-      {withIcon && <Globe className="size-4.5" aria-hidden />}
-      {t.nav.languageShort}
-    </span>
-  );
-}
-
 /** Figma "Header/Desktop" (72px) and "Header/Mobile" (56px). Phones navigate with the tab bar. */
-export function SiteHeader({ nav }: { nav: NavLink[] }) {
+export function SiteHeader() {
   const pathname = usePathname();
-  const params = useSearchParams();
   const { data: user } = useSession();
   const cartCount = useCartCount();
-  const activeKey = pathname === "/shop" ? (params.get("category") ?? "all") : null;
+  const savedCount = useSavedCount();
+  const activeKey = activeNavKey(pathname);
+  const current = (path: string) => (pathname === path ? "page" : undefined);
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line bg-page">
       <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-6 px-4 lg:h-18 lg:px-20">
         <Link href={routes.home()} aria-label={t.brand.home}>
-          <Logo />
+          <Logo className="h-4.5" />
         </Link>
 
         <nav aria-label={t.nav.main} className="hidden items-center gap-8 lg:flex">
-          {nav.map((n) => (
+          {storeNav.map((n) => (
             <Link
               key={n.key}
               href={n.href}
@@ -63,29 +59,23 @@ export function SiteHeader({ nav }: { nav: NavLink[] }) {
               {n.label}
             </Link>
           ))}
-          <Link href={routes.studio()} className="type-label-m text-fg-brand hover:underline">
-            {t.nav.studio}
-          </Link>
         </nav>
 
         <div className="flex items-center gap-1 lg:gap-2">
-          <span className="mr-2 lg:hidden">
-            <LanguageBadge />
-          </span>
-          <Link href={routes.shop()} aria-label={t.nav.search} className={iconLink}>
-            <Search className="size-5.5" />
+          <SearchButton className={iconLink} />
+          <Link
+            href={routes.saved()}
+            aria-label={t.nav.saved(savedCount)}
+            aria-current={current(routes.saved())}
+            className={iconLink}
+          >
+            <Heart className="size-5.5" />
+            <IconBadge count={savedCount} />
           </Link>
-          <span className="mx-2 hidden lg:inline-flex">
-            <LanguageBadge withIcon />
-          </span>
-          {flags.wishlist && (
-            <Link href={routes.shop()} aria-label={t.nav.wishlist} className={iconLink}>
-              <Heart className="size-5.5" />
-            </Link>
-          )}
           <Link
             href={user ? routes.account() : routes.signIn()}
             aria-label={user ? t.nav.account : t.nav.signIn}
+            aria-current={current(routes.account())}
             className={cn(iconLink, "hidden lg:grid")}
           >
             <User className="size-5.5" />
@@ -93,10 +83,11 @@ export function SiteHeader({ nav }: { nav: NavLink[] }) {
           <Link
             href={routes.cart()}
             aria-label={t.nav.cart(cartCount)}
-            className="hidden h-11 items-center gap-1.5 rounded-full px-2 text-fg transition-colors hover:bg-canvas lg:inline-flex"
+            aria-current={current(routes.cart())}
+            className={cn(iconLink, "hidden lg:grid")}
           >
             <ShoppingBag className="size-5.5" />
-            <CartCount count={cartCount} />
+            <IconBadge count={cartCount} />
           </Link>
         </div>
       </div>
@@ -131,6 +122,7 @@ export function MobileTabBar() {
       icon: ShoppingBag,
       active: pathname.startsWith("/cart") || pathname.startsWith("/checkout"),
       badge: cartCount,
+      ariaLabel: t.nav.cart(cartCount),
     },
     {
       key: "account",
@@ -149,19 +141,18 @@ export function MobileTabBar() {
         <Link
           key={tab.key}
           href={tab.href}
+          aria-label={tab.ariaLabel}
           aria-current={tab.active ? "page" : undefined}
           className={cn(
             "type-label-s relative flex h-12 w-20 flex-col items-center justify-center gap-1",
             tab.active ? "text-fg-brand" : "text-fg-secondary",
           )}
         >
-          <tab.icon className="size-6" aria-hidden />
+          <span className="relative">
+            <tab.icon className="size-6" aria-hidden />
+            <IconBadge count={tab.badge ?? 0} className="-top-1.5 -right-2.5 ring-surface" />
+          </span>
           {tab.label}
-          {!!tab.badge && (
-            <span className="absolute top-0 right-4">
-              <CartCount count={tab.badge} />
-            </span>
-          )}
         </Link>
       ))}
     </nav>
@@ -175,7 +166,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 pt-16 pb-6 lg:px-20">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
           <div className="self-start">
-            <Logo />
+            <Logo className="h-4.5" />
           </div>
           <div className="flex flex-col gap-8 sm:flex-row sm:gap-16">
             <address id="contact" className="flex flex-col gap-2 not-italic">
@@ -211,7 +202,7 @@ export function SiteHeaderFallback() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line bg-page">
       <div className="mx-auto flex h-14 max-w-screen-2xl items-center px-4 lg:h-18 lg:px-20">
-        <Logo />
+        <Logo className="h-4.5" />
       </div>
     </header>
   );

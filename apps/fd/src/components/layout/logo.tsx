@@ -1,15 +1,30 @@
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import blueLogo from "../../../public/logo/bluelogo.png";
+import whiteLogo from "../../../public/logo/whitelogo.png";
 
 /**
- * Wordmark from Figma "01 Components" (Logo). The design marks it as a placeholder until the
- * official UFE logo file is supplied; swap the contents here when it arrives.
+ * The UFE STORE logo (`public/logo/`): blue on light backgrounds, white on dark ones. Set
+ * `tone` to the background it sits on. The 5203 px source is served resized by next/image.
+ * Height comes from `className` (default 24 px; the header matches its 22 px icons); the width
+ * follows.
  */
-export function Logo({ className }: { className?: string }) {
+export function Logo({
+  tone = "light",
+  className,
+}: {
+  tone?: "light" | "dark";
+  className?: string;
+}) {
   return (
-    <span className={cn("inline-flex items-center gap-2 whitespace-nowrap", className)}>
-      <span className="type-display-s text-fg-brand">{t.brand.mark}</span>
-      <span className="type-label-s text-fg-secondary">{t.brand.word}</span>
-    </span>
+    <Image
+      src={tone === "dark" ? whiteLogo : blueLogo}
+      alt={t.brand.name}
+      // About 18 px tall at a 10:1 ratio; the browser picks the 2× size on dense screens.
+      sizes="300px"
+      loading="eager"
+      className={cn("h-6 w-auto", className)}
+    />
   );
 }

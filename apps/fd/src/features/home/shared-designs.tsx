@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import Link from "next/link";
 import { Shirt } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { t } from "@/i18n";
@@ -19,9 +19,6 @@ const SAMPLE = [128, 111, 94, 77, 60, 43, 26, 21, 14].map((saves, i) => ({
   saves,
 }));
 const STEP_DEG = 360 / SAMPLE.length;
-
-type View = "ring" | "gallery" | "list";
-const VIEWS: View[] = ["ring", "gallery", "list"];
 
 function DesignCard({
   name,
@@ -50,13 +47,13 @@ function DesignCard({
 
 /**
  * Figma "Shared designs · ring of cards": CSS 3D ring (preserve-3d; each card rotateY + translateZ,
- * back faces hidden). Scrolling turns the ring; on touch it can also be dragged.
+ * back faces hidden). Scrolling turns the ring; on touch it can also be dragged. Reduced motion
+ * shows the same cards in a grid.
  */
 export function SharedDesigns() {
   const root = useRef<HTMLElement>(null);
   const ring = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  const [view, setView] = useState<View>("ring");
   const angle = useRef({ scroll: 0, drag: 0 });
 
   const apply = () => {
@@ -68,7 +65,6 @@ export function SharedDesigns() {
   useScrollScene(
     root,
     ({ ScrollTrigger }, el) => {
-      if (view !== "ring") return;
       ScrollTrigger.create({
         trigger: el,
         start: "top bottom",
@@ -80,7 +76,7 @@ export function SharedDesigns() {
         },
       });
     },
-    [view],
+    [],
   );
 
   // Drag to turn (touch and mouse); scroll keeps working because only horizontal moves count.
@@ -103,30 +99,11 @@ export function SharedDesigns() {
       className="relative overflow-hidden bg-canvas"
     >
       <div className="relative mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 lg:min-h-225 lg:px-20 lg:py-18">
-        <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-start">
-          <div className="flex flex-col gap-3">
-            <p className="type-label-s text-fg-tertiary">{t.home.shared.eyebrow}</p>
-            <h2 id="shared-title" className="type-display-m text-fg lg:type-display-l">
-              {t.home.shared.title}
-            </h2>
-          </div>
-          <div role="group" className="flex gap-4 lg:mt-3 lg:flex-col lg:gap-2">
-            {VIEWS.map((v) => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={view === v}
-                onClick={() => setView(v)}
-                className="type-label-s flex items-center gap-2.5 text-fg-tertiary aria-pressed:text-fg"
-              >
-                <span className={cn("size-2", view === v ? "bg-brand" : "bg-transparent")} />
-                {t.home.shared.views[v]}
-              </button>
-            ))}
-          </div>
-        </div>
+        <h2 id="shared-title" className="type-display-m text-fg lg:type-display-l">
+          {t.home.shared.title}
+        </h2>
 
-        {view === "ring" && !reduced ? (
+        {!reduced ? (
           <div
             className="relative mx-auto h-110 w-full max-w-275 touch-pan-y select-none perspective-[1700px] lg:h-135"
             onPointerDown={onPointerDown}
@@ -155,25 +132,10 @@ export function SharedDesigns() {
             </div>
           </div>
         ) : (
-          <div
-            className={cn(
-              view === "list"
-                ? "flex flex-col divide-y divide-line rounded-lg bg-surface"
-                : "grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 lg:grid-cols-5",
-            )}
-          >
-            {SAMPLE.map((d) =>
-              view === "list" ? (
-                <div key={d.id} className="flex items-center justify-between p-4">
-                  <span className="type-label-m text-fg">{d.name}</span>
-                  <span className="type-body-s text-fg-tertiary">
-                    {t.home.shared.saves(d.saves)}
-                  </span>
-                </div>
-              ) : (
-                <DesignCard key={d.id} name={d.name} saves={d.saves} />
-              ),
-            )}
+          <div className="grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {SAMPLE.map((d) => (
+              <DesignCard key={d.id} name={d.name} saves={d.saves} />
+            ))}
           </div>
         )}
 
@@ -183,10 +145,12 @@ export function SharedDesigns() {
             <Link href={routes.studio()} className={buttonVariants({ size: "lg" })}>
               {t.home.shared.shareCta}
             </Link>
-            {/* UI only until the gallery page exists (flag sharedDesigns). */}
-            <Button variant="outline" size="lg" disabled>
+            <Link
+              href={routes.gallery()}
+              className={buttonVariants({ variant: "outline", size: "lg" })}
+            >
               {t.home.shared.allCta}
-            </Button>
+            </Link>
           </div>
         </div>
       </div>

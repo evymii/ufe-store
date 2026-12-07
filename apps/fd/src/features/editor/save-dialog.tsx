@@ -20,7 +20,7 @@ const S = t.editor.top.saveDialog;
 
 /**
  * Save with a choice of who sees the design: only its owner, or everyone once staff approve it
- * (Загварын галерей). Autosaves never change this.
+ * (Загварын галерей). A save without a choice (Ctrl+S) keeps it.
  */
 export function SaveDialog({
   open,

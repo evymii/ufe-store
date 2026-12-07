@@ -48,7 +48,7 @@ describe("site content (Home sections)", () => {
     const admin = await createUser("ADMIN");
 
     // Text: validated by the shared schema; unknown sections are 404.
-    const track = { eyebrow: "", title: `Шалгах ${RUN}`, body: "Шинэ тайлбар" };
+    const track = { title: `Шалгах ${RUN}`, body: "Шинэ тайлбар" };
     const bad = await admin.agent
       .put("/api/admin/content/home/track")
       .send({ ...track, title: "  " });

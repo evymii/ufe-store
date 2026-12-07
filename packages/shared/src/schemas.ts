@@ -318,6 +318,9 @@ export const productFacetsQuerySchema = z.object({
 });
 export type ProductFacetsQuery = z.infer<typeof productFacetsQuerySchema>;
 
+/** Products a visitor can keep in "Хадгалсан бараа"; one list page shows them all. */
+export const MAX_SAVED_PRODUCTS = 60;
+
 export const productListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(60).default(24),
@@ -328,6 +331,20 @@ export const productListQuerySchema = z.object({
     .transform((v) => v === "true")
     .optional(),
   sort: z.enum(["newest", "price-asc", "price-desc", "name"]).default("newest"),
+  /** Only these products (comma-separated slugs), e.g. the visitor's saved list. */
+  slugs: z
+    .string()
+    .max(4000)
+    .optional()
+    .transform((v) =>
+      v
+        ? v
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, MAX_SAVED_PRODUCTS)
+        : [],
+    ),
   /** Garment colour ids (comma-separated); a product matches when it offers any of them. */
   colors: commaList,
   /** Sizes (comma-separated); a product matches when any of them is in stock. */
@@ -358,7 +375,7 @@ export const designSaveSchema = z
     name: z.string().trim().min(1).max(80),
     // Validated with designDocumentSchema + validateDesignAgainstConfig on the server.
     document: z.unknown(),
-    /** Sent only by an explicit save; autosaves leave sharing as it is. */
+    /** The save dialog's choice; without one, sharing stays as it is. */
     sharing: z.enum(DESIGN_SHARE_CHOICES).optional(),
     /** Front view for the gallery (JPEG data URL); required when sharing is PUBLIC. */
     preview: z

@@ -1,14 +1,20 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signIn } from "./support/admin";
+import { orderableGarmentSlug } from "./support/garments";
 
 /**
  * End-to-end customer journeys against the running dev stack. Data-agnostic: uses the first
  * logo / spot / sizes the product publishes, never their names.
  */
-const PRODUCT = process.env.E2E_PRODUCT_SLUG ?? "northbridge-classic-hoodie";
+let PRODUCT = "";
+test.beforeEach(async ({ request }) => {
+  const slug = await orderableGarmentSlug(request);
+  test.skip(!slug, "needs an orderable product with a 3D setup (or E2E_PRODUCT_SLUG)");
+  PRODUCT = slug!;
+});
 
-async function openEditor(page: Page, path = `/editor/${PRODUCT}`) {
-  await page.goto(path);
+async function openEditor(page: Page, path?: string) {
+  await page.goto(path ?? `/editor/${PRODUCT}`);
   await expect(page.getByTestId("editor-canvas")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/Хувцсыг ачаалж байна/)).toHaveCount(0, { timeout: 60_000 });
   await page.waitForTimeout(1500);

@@ -256,7 +256,6 @@ export function Collections({ content }: { content: CollectionsContent }) {
             data-thread-copy
             className="relative flex flex-col items-start gap-4 lg:w-105 lg:gap-6"
           >
-            <p className="type-label-s text-fg-tertiary">{content.eyebrow}</p>
             <h2 id="collections-title" className="type-display-m text-fg lg:type-display-l">
               <span className="lg:hidden">{content.titleShort}</span>
               <span className="hidden lg:inline">{content.title}</span>

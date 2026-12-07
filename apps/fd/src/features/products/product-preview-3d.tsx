@@ -15,11 +15,11 @@ import type { ProductConfiguration } from "@ums/shared";
 import { applyFabricColor, createFabricMaterial } from "@/features/editor/lib/fabric-material";
 
 /**
- * Lightweight, non-editable turntable of a published configuration. Colours default to the
+ * A published configuration's garment with its fabric material. Colours default to the
  * configuration's defaults; `zoneColors` (zone key → colour id) overrides them in place,
  * without re-cloning the model.
  */
-function Model({
+export function PreviewModel({
   config,
   zoneColors,
 }: {
@@ -112,11 +112,11 @@ export function ProductPreview3D({
       <StudioLighting />
       <Suspense fallback={null}>
         {controls ? (
-          <Model config={config} zoneColors={zoneColors} />
+          <PreviewModel config={config} zoneColors={zoneColors} />
         ) : (
           // Display-only stages vary in aspect ratio, so frame the whole garment to fit.
           <Bounds fit clip margin={1.15}>
-            <Model config={config} zoneColors={zoneColors} />
+            <PreviewModel config={config} zoneColors={zoneColors} />
           </Bounds>
         )}
         <ContactShadows

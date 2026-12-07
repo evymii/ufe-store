@@ -187,7 +187,6 @@ export const homeSectionSchemas = {
     shots: z.array(z.object({ image: img, colour: line(30) })).length(CLOSE_UP_SHOT_COUNT),
   }),
   collections: z.object({
-    eyebrow: optional(60),
     title: line(80),
     titleShort: line(60),
     body: optional(300),
@@ -227,7 +226,7 @@ export const homeSectionSchemas = {
       .min(1)
       .max(2),
   }),
-  track: z.object({ eyebrow: optional(60), title: line(60), body: optional(300) }),
+  track: z.object({ title: line(60), body: optional(300) }),
 } as const;
 
 export type HomeSectionKey = keyof typeof homeSectionSchemas;
@@ -411,7 +410,6 @@ export const HOME_CONTENT_DEFAULTS: HomeContentData = {
     ],
   },
   collections: {
-    eyebrow: "Бүтээгдэхүүний төрөл",
     title: "UFE Store-ийн бүтээгдэхүүнүүд",
     titleShort: "UFE Store-ийн бүтээгдэхүүнүүд",
     body: "Оюутан, төгсөгчид болон сургуулийн хамт олны сонгон хэрэглэдэг UFE мерчийн бүтээгдэхүүнүүдтэй танилцаарай.",
@@ -448,7 +446,6 @@ export const HOME_CONTENT_DEFAULTS: HomeContentData = {
     ],
   },
   track: {
-    eyebrow: "Захиалгын мэдээлэл",
     title: "Захиалгаа шалгах",
     body: "Захиалгын дугаар болон утасны дугаараа оруулж, захиалгынхаа явцыг харах боломжтой.",
   },

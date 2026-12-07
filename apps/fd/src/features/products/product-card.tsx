@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Plus, Shirt } from "lucide-react";
+import { Plus, Shirt } from "lucide-react";
 import { formatMoney, type ProductSummaryDto } from "@ums/shared";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
-import { flags } from "@/lib/flags";
 import { t } from "@/i18n";
-import { useIsSaved, useWishlist } from "@/features/wishlist/wishlist-store";
+import { SaveButton } from "@/features/wishlist/save-button";
 
 /**
  * Product image, or a neutral tile until product photos exist. Figma shows a garment
@@ -35,22 +34,6 @@ export function ProductImage({
   );
 }
 
-function WishlistButton({ product }: { product: ProductSummaryDto }) {
-  const saved = useIsSaved(product.slug);
-  const toggle = useWishlist((s) => s.toggle);
-  return (
-    <button
-      type="button"
-      aria-pressed={saved}
-      aria-label={saved ? t.product.unsave(product.name) : t.product.save(product.name)}
-      onClick={() => toggle(product.slug)}
-      className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-surface text-fg transition-colors hover:text-danger aria-pressed:text-danger"
-    >
-      <Heart className={cn("size-4.5", saved && "fill-current")} />
-    </button>
-  );
-}
-
 /** Figma "Product card": static image tile (one 3D scene per page at most). */
 export function ProductCard({ product }: { product: ProductSummaryDto }) {
   const href = routes.product(product.slug);
@@ -60,7 +43,7 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
         <Link href={href} tabIndex={-1} aria-hidden className="block size-full">
           <ProductImage product={product} className="transition duration-500 hover:scale-[1.03]" />
         </Link>
-        {flags.wishlist && <WishlistButton product={product} />}
+        <SaveButton product={product} variant="card" className="absolute top-3 right-3" />
         <div className="absolute bottom-3 left-3 flex gap-1.5">
           {product.compareAtPrice !== null && product.inStock && (
             <Badge variant="tag" className="bg-danger text-fg-inverse">

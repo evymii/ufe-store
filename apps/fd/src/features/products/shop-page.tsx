@@ -61,6 +61,12 @@ export function ShopPage() {
   const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
   const filters = readFilters(params);
   const [search, setSearch] = useState(q);
+  // A search started elsewhere (the header) changes `q` while this page is open.
+  const [shownQ, setShownQ] = useState(q);
+  if (q !== shownQ) {
+    setShownQ(q);
+    if (q !== search.trim()) setSearch(q);
+  }
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const setParam = (updates: Record<string, string | undefined>) => {
@@ -154,8 +160,8 @@ export function ShopPage() {
               className="h-10 w-full pl-9 sm:w-64"
             />
           </div>
-          <label className="type-body-s flex items-center gap-2 text-fg-secondary">
-            {S.sort}
+          <label className="flex items-center">
+            <span className="sr-only">{S.sort}</span>
             <select
               value={sort}
               onChange={(e) =>
@@ -171,8 +177,8 @@ export function ShopPage() {
             </select>
           </label>
           {!isLg && (
-            <Button variant="outline" onClick={() => setSheetOpen(true)}>
-              <SlidersHorizontal /> {S.filters}
+            <Button variant="outline" aria-label={S.filters} onClick={() => setSheetOpen(true)}>
+              <SlidersHorizontal />
               {nActive > 0 && (
                 <span className="type-label-s grid min-w-5 place-items-center rounded-full bg-brand px-1.5 text-fg-inverse">
                   {nActive}
@@ -208,8 +214,7 @@ export function ShopPage() {
       <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
         {isLg && (
           <aside aria-label={S.filters} className="h-fit space-y-2 lg:sticky lg:top-24">
-            <div className="flex items-center justify-between">
-              <h2 className="type-label-s text-fg-tertiary">{S.filters}</h2>
+            <div className="flex items-center justify-end">
               {nActive > 0 && (
                 <button
                   type="button"

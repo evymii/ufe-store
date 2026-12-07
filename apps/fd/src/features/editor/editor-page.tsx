@@ -53,6 +53,7 @@ import { TextPanel } from "./panels/text-panel";
 import { LayersPanel } from "./panels/layers-panel";
 import { Inspector } from "./panels/inspector";
 import { OrderSheet } from "./order-sheet";
+import { GarmentSwitcher } from "./garment-switcher";
 import { SaveDialog } from "./save-dialog";
 import { captureViews, exportDesignGlb } from "./components/snapshot-capture";
 import {
@@ -611,12 +612,11 @@ function TopBar({
       <Link
         className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
         aria-label={E.top.back}
-        href={
-          isModelGarment(config.productId) ? routes.studio() : routes.product(config.productSlug)
-        }
+        href={isModelGarment(config.productId) ? routes.home() : routes.product(config.productSlug)}
       >
         <ArrowLeft />
       </Link>
+      <GarmentSwitcher current={config.productSlug} className={compact ? "max-w-32" : undefined} />
       <div className={cn("flex min-w-0 gap-x-3", compact ? "flex-col" : "items-center")}>
         <label className="group flex min-w-0 items-center gap-1.5">
           <input

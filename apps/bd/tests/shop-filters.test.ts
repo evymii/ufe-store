@@ -104,6 +104,14 @@ describe("shop filters", () => {
     expect(names(await list({ colors: `navy-${RUN}`, sizes: "XL" }))).toEqual(["Bravo"]);
   });
 
+  it("lists only the given products (the saved list); unknown slugs are ignored", async () => {
+    const saved = await request(app)
+      .get("/api/products")
+      .query({ slugs: `delta-${RUN},alpha-${RUN},gone-${RUN}` })
+      .expect(200);
+    expect(names(saved.body.data)).toEqual(["Alpha", "Delta"]);
+  });
+
   it("sorts and paginates the filtered set", async () => {
     const res = await request(app)
       .get("/api/products")

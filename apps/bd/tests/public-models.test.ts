@@ -17,7 +17,10 @@ describe("planSync", () => {
   });
 
   it("keeps a folder's model, matched by source even after a rename", () => {
-    const plan = planSync([model({ id: "t", name: "Renamed", publicSource: "tshirt" })], ["tshirt"]);
+    const plan = planSync(
+      [model({ id: "t", name: "Renamed", publicSource: "tshirt" })],
+      ["tshirt"],
+    );
     expect(plan.upload).toEqual([]);
     expect(plan.existing).toEqual([{ source: "tshirt", id: "t" }]);
   });

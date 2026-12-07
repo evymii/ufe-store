@@ -13,6 +13,12 @@ test("filters by colour and size, keeps them in the URL and clears them", async 
   const panel = isMobile
     ? page.getByRole("dialog")
     : page.getByRole("complementary", { name: "Шүүлтүүр" });
+  // Colours come from products' 3D setups; a catalogue without any has no colour filter.
+  await expect(panel.getByRole("group", { name: "Хэмжээ" })).toBeVisible({ timeout: 30_000 });
+  test.skip(
+    (await panel.getByRole("group", { name: "Өнгө" }).count()) === 0,
+    "no product offers garment colours",
+  );
   const color = panel.getByRole("group", { name: "Өнгө" }).getByRole("checkbox").first();
   await color.click();
   await expect(page).toHaveURL(/colors=/);

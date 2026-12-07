@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -71,7 +71,8 @@ export function CheckoutPage() {
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   // One key per checkout attempt: a retried or double-clicked submit returns the same order.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // Made on the first submit, not while rendering: the page is prerendered (Cache Components).
+  const idempotencyKey = useRef<string | null>(null);
 
   // What the buyer typed wins, then the remembered contact, then the signed-in account.
   const fields: Fields = {
@@ -142,8 +143,9 @@ export function CheckoutPage() {
     e.preventDefault();
     if (place.isPending) return;
     setFormError(null);
+    idempotencyKey.current ??= crypto.randomUUID();
     const parsed = checkoutInputSchema.safeParse({
-      idempotencyKey,
+      idempotencyKey: idempotencyKey.current,
       customer: {
         name: fields.name,
         email: fields.email,

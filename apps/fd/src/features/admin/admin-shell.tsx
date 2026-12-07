@@ -116,7 +116,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh bg-canvas">
       <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-surface md:flex">
         <Link href={routes.admin()} className="flex h-16 items-center gap-2 px-5">
-          <Logo />
+          <Logo className="h-4" />
           <span className="type-label-s rounded-full bg-inverse px-2 py-0.5 text-fg-inverse">
             Admin
           </span>
@@ -179,7 +179,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0 flex-1">
         <div className="sticky top-0 z-20 border-b border-line bg-surface md:hidden">
           <div className="flex h-14 items-center justify-between px-4">
-            <Logo />
+            <Logo className="h-4.5" />
             <Link
               href={routes.adminNewProduct()}
               className={buttonVariants({ size: "sm" })}

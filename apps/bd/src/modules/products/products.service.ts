@@ -92,13 +92,14 @@ interface CatalogueEntry {
  * memory: colours live in the published configuration snapshot (JSON), and a university shop
  * has tens of products. Revisit (denormalised colour/size columns) beyond ~1,000 products.
  */
-async function catalogue(scope: ProductFacetsQuery & { featured?: boolean }) {
+async function catalogue(scope: ProductFacetsQuery & { featured?: boolean; slugs?: string[] }) {
   const where: Prisma.ProductWhereInput = {
     ...publicWhere,
     ...(scope.category
       ? { category: { ...(publicWhere.category as object), slug: scope.category } }
       : {}),
     ...(scope.featured !== undefined ? { featured: scope.featured } : {}),
+    ...(scope.slugs?.length ? { slug: { in: scope.slugs } } : {}),
     ...(scope.q
       ? {
           OR: [

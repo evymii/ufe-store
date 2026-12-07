@@ -1,3 +1,4 @@
+import type { IncomingMessage } from "node:http";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -11,6 +12,9 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler";
 import { apiRouter } from "./routes";
 import { storageRoot } from "./storage/storage";
 
+/** Express rewrites `req.url` inside routers; the original path is what was asked for. */
+const requestPath = (req: IncomingMessage) => (req as express.Request).originalUrl ?? req.url;
+
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
@@ -22,6 +26,14 @@ export function createApp() {
       pinoHttp({
         logger,
         autoLogging: { ignore: (req) => req.url?.startsWith("/assets") ?? false },
+        // One readable line per request ("GET /api/products 200 42ms"); the structured
+        // req/res fields stay on the entry for production log search.
+        customLogLevel: (_req, res, err) =>
+          err || res.statusCode >= 500 ? "error" : res.statusCode >= 400 ? "warn" : "info",
+        customSuccessMessage: (req, res, ms) =>
+          `${req.method} ${requestPath(req)} ${res.statusCode} ${Math.round(ms)}ms`,
+        customErrorMessage: (req, res, err) =>
+          `${req.method} ${requestPath(req)} ${res.statusCode} ${err.message}`,
       }),
     );
 

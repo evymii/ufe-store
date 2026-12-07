@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
-import { formatMoney, type HomeSectionDto, type StudioGarmentDto } from "@ums/shared";
+import type { HomeSectionDto, StudioGarmentDto } from "@ums/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipGroup } from "@/components/ui/chip-group";
 import { Swatches } from "@/components/ui/swatch";
@@ -83,22 +83,6 @@ export function YourTurn({
             onChange={(id) => active && setColorBySlug((m) => ({ ...m, [active.slug]: id }))}
           />
         </>
-      )}
-      <div className="h-px bg-line" />
-      {active && (
-        <div className="flex items-end justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="type-heading-s truncate text-fg">{active.name}</p>
-            <p className="type-body-s text-fg-secondary">
-              {active.product ? t.home.yourTurn.orderable : t.home.yourTurn.designOnly}
-            </p>
-          </div>
-          {active.product && (
-            <p className="type-heading-m shrink-0 text-fg tabular-nums">
-              {formatMoney(active.product.basePrice, active.product.currency)}
-            </p>
-          )}
-        </div>
       )}
     </div>
   );

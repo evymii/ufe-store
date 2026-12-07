@@ -28,7 +28,14 @@ export function ComponentSpecimens() {
 
   return (
     <div className="flex flex-col gap-8">
-      <Logo />
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="rounded-xl bg-page p-5 ring-1 ring-line">
+          <Logo />
+        </div>
+        <div className="rounded-xl bg-inverse p-5">
+          <Logo tone="dark" />
+        </div>
+      </div>
       <div className="flex flex-wrap items-center gap-4 rounded-xl bg-brand-tint p-5">
         {VARIANTS.map((v) => (
           <div key={v} className="flex items-center gap-3">

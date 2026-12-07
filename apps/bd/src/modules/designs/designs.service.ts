@@ -130,7 +130,7 @@ async function storePreview(userId: string, dataUrl: string | undefined) {
 /**
  * What a save does to sharing. Asking to share puts the saved version up for review (the
  * gallery keeps showing the last approved version meanwhile); making it private takes it out
- * of the gallery at once; autosaves (no choice) change nothing.
+ * of the gallery at once; a save without a choice changes nothing.
  */
 function sharingAfterSave(choice: DesignSaveInput["sharing"], version: number) {
   if (choice === "PUBLIC")

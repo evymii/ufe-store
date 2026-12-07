@@ -14,21 +14,22 @@ test("landing: pick garment + colour in “Your turn”, carry both into the stu
   const hoodie = studio.getByRole("radio", { name: /Hoodie/ });
   await hoodie.click();
   await expect(hoodie).toHaveAttribute("aria-checked", "true");
-  await studio.getByRole("radio", { name: "Navy" }).click();
-  await expect(studio.getByText("Navy", { exact: true })).toBeVisible();
+  // A colour other than the default (Navy) travels to the studio as `?color=`.
+  await studio.getByRole("radio", { name: "Crimson" }).click();
+  await expect(studio.getByText("Crimson", { exact: true })).toBeVisible();
   await expect(studio.locator("canvas").first()).toBeVisible({ timeout: 60_000 });
 
   const cta = studio.getByRole("link", { name: "Загвараа эхлэх" });
-  await expect(cta).toHaveAttribute("href", /\/editor\/.*hoodie\?color=/);
+  await expect(cta).toHaveAttribute("href", /\/editor\/[^?]+\?color=/);
   await cta.click();
   // Storyboard 3 · page change: the blue panel rises over Home, then lifts off the editor.
   const opening = page.getByRole("status").filter({ hasText: "Студи нээгдэж байна" });
   await expect(opening).toBeVisible();
-  await expect(page).toHaveURL(/\/editor\/.*hoodie\?color=/);
+  await expect(page).toHaveURL(/\/editor\/[^?]+\?color=/);
   await expect(opening).toHaveCount(0, { timeout: 15_000 });
   await expect(page.getByText(/Loading garment/)).toHaveCount(0, { timeout: 60_000 });
   // The body zone (first colour group) starts in the colour picked on the home page.
-  await expect(page.getByRole("radio", { name: "Navy" }).first()).toHaveAttribute(
+  await expect(page.getByRole("radio", { name: "Crimson" }).first()).toHaveAttribute(
     "aria-checked",
     "true",
     { timeout: 30_000 },

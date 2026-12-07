@@ -15,6 +15,7 @@ import { ApiError } from "@/lib/api/client";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { t } from "@/i18n";
+import { SaveButton } from "@/features/wishlist/save-button";
 import { ProductImage } from "./product-card";
 
 /**
@@ -161,6 +162,7 @@ function ProductView({ product: p }: { product: ProductDetailDto }) {
           >
             <ShoppingBag /> {selected ? t.product.addToCart : t.product.chooseSize}
           </Button>
+          <SaveButton product={p} variant="page" />
         </div>
 
         {p.customizable && (

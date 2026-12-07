@@ -52,7 +52,8 @@ async function prepared(source: PublicModelSource, file: string) {
   const report = await prepareGarment(doc, PUBLIC_MODELS[source].prepare);
   const named = new Set(Object.values(PUBLIC_MODELS[source].prepare.rename ?? {}));
   const unnamed = report.meshes.filter((m) => !named.has(m.to)).map((m) => m.from);
-  if (unnamed.length) console.warn(`  ${source}: meshes kept their raw names: ${unnamed.join(", ")}`);
+  if (unnamed.length)
+    console.warn(`  ${source}: meshes kept their raw names: ${unnamed.join(", ")}`);
   console.log(`  ${source}: height ${report.heightBefore} → ${report.heightAfter} m`);
   return {
     buffer: Buffer.from(await io.writeBinary(doc)),

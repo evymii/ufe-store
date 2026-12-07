@@ -1,5 +1,6 @@
 import { expect as baseExpect, test, type Page } from "@playwright/test";
 import { PHOTO_PNG, signIn } from "./support/admin";
+import { orderableGarmentSlug } from "./support/garments";
 
 /** Every step here writes to the database and reloads; allow for a remote one (Neon). */
 const expect = baseExpect.configure({ timeout: 20_000 });
@@ -23,7 +24,9 @@ async function pickFirstCategory(page: Page) {
   else await page.getByRole("radiogroup", { name: "Category" }).getByRole("radio").first().click();
 }
 
-test("creates, publishes and removes a product from one screen", async ({ page }) => {
+test("creates, publishes and removes a product from one screen", async ({ page, request }) => {
+  // The composer copies a live product's 3D setup; it needs one to exist.
+  test.skip(!(await orderableGarmentSlug(request)), "needs a live product with a 3D setup");
   const name = `E2E Hoodie ${Date.now().toString(36)}`;
   await openComposer(page);
 

@@ -24,3 +24,26 @@ test("studio garments open the editor; a model without a product is design-only"
     await expect(page.getByRole("button", { name: "Сагсанд нэмэх" })).toHaveCount(0);
   }
 });
+
+test("“Загвар бүтээх” opens the studio grid; a card opens the editor on that garment", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "Загвар бүтээх" }).click();
+  await page.waitForURL(/\/studio$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Загвар бүтээх" })).toBeVisible();
+  const cards = page.getByRole("link", { name: /дээр загвар бүтээх$/ });
+  await expect(cards.first()).toBeVisible({ timeout: 30_000 });
+  // One shared canvas draws every card's 3D garment.
+  await expect(page.locator("canvas")).toHaveCount(1);
+
+  const last = cards.last();
+  const label = (await last.getAttribute("aria-label"))!;
+  await last.click();
+  await page.waitForURL(/\/editor\/.+/, { timeout: 30_000 });
+  const switcher = page.getByRole("combobox", { name: "Хувцас сонгох" });
+  await expect(switcher).toHaveValue(new URL(page.url()).pathname.split("/").pop()!);
+  await expect(switcher.locator("option:checked")).toHaveText(
+    label.replace(/ дээр загвар бүтээх$/, ""),
+  );
+});

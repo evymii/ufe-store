@@ -10,8 +10,6 @@ const read = (value: string | undefined) =>
   value === undefined || value === "" ? defaultOn : value === "true" || value === "1";
 
 export const flags = {
-  /** Heart buttons, saved items (local only until the wishlist API exists). */
-  wishlist: read(process.env.NEXT_PUBLIC_FEATURE_WISHLIST),
   /** Shared-designs ring on Home, share actions. */
   sharedDesigns: read(process.env.NEXT_PUBLIC_FEATURE_SHARED_DESIGNS),
   /** "Загварын файлаа татах" (PNG/PDF/SVG export). */

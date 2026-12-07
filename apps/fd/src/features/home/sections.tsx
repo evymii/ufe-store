@@ -115,7 +115,6 @@ export function OrderCheck({ content }: { content: HomeSectionDto<"track"> }) {
     >
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-12 lg:flex-row lg:items-center lg:gap-16 lg:px-20 lg:py-14">
         <div data-reveal className="flex flex-1 flex-col gap-3">
-          <p className="type-label-s opacity-70">{content.eyebrow}</p>
           <h2 id="track-title" className="type-display-s">
             {content.title}
           </h2>

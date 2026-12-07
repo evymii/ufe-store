@@ -97,6 +97,8 @@ export interface ProductListParams {
   category?: string;
   featured?: boolean;
   sort?: "newest" | "price-asc" | "price-desc" | "name";
+  /** Only these products (the saved list). */
+  slugs?: string[];
   /** Garment colour ids; matches products offering any of them. */
   colors?: string[];
   /** Sizes; matches products with any of them in stock. */
@@ -118,6 +120,7 @@ export const storeApi = {
     api.page<ProductSummaryDto>("/products", {
       ...params,
       featured: params.featured === undefined ? undefined : String(params.featured),
+      slugs: params.slugs?.join(","),
       colors: params.colors?.join(","),
       sizes: params.sizes?.join(","),
       onSale: params.onSale ? "true" : undefined,
@@ -144,7 +147,7 @@ export const galleryApi = {
 export const designsApi = {
   list: () => api.get<DesignSummaryDto[]>("/designs"),
   get: (id: string) => api.get<DesignDto>(`/designs/${id}`),
-  /** `share`: an explicit save's choice (with the gallery preview when PUBLIC); omit on autosave. */
+  /** `share`: an explicit save's choice (with the gallery preview when PUBLIC); omit to keep the current sharing. */
   create: (name: string, document: DesignDocument, share: DesignShareRequest = {}) =>
     api.post<DesignDto>("/designs", { name, document, ...share }),
   update: (id: string, name: string, document: DesignDocument, share: DesignShareRequest = {}) =>

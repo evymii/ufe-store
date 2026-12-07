@@ -49,13 +49,7 @@ export function LayersPanel() {
       {order.map((id, i) => {
         const el = byId.get(id);
         return el ? (
-          <LayerRow
-            key={id}
-            el={el}
-            first={i === 0}
-            last={i === order.length - 1}
-            onDrop={drop}
-          />
+          <LayerRow key={id} el={el} first={i === 0} last={i === order.length - 1} onDrop={drop} />
         ) : null;
       })}
     </Reorder.Group>

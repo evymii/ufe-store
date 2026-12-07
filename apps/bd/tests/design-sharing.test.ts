@@ -90,7 +90,7 @@ describe("design sharing", () => {
     });
     expect(log).not.toBeNull();
 
-    // An autosave changes nothing; sharing a new version keeps the approved one listed.
+    // A save without a choice changes nothing; sharing a new version keeps the approved one listed.
     await owner.agent.put(`/api/designs/${id}`).send({ name: `Shared ${RUN}`, document: doc });
     const again = await owner.agent
       .put(`/api/designs/${id}`)

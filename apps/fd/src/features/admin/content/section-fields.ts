@@ -169,7 +169,6 @@ export const CONTENT_SECTIONS: ContentSection[] = [
     description:
       "The card stack of categories and the featured product. A card without a photo keeps its colour.",
     fields: [
-      optional("eyebrow", "Eyebrow"),
       text("title", "Headline (desktop)"),
       text("titleShort", "Headline (phone)"),
       optional("body", "Text", { multiline: true }),
@@ -253,11 +252,7 @@ export const CONTENT_SECTIONS: ContentSection[] = [
     key: "track",
     title: "Order check",
     description: "The order lookup at the bottom of Home.",
-    fields: [
-      optional("eyebrow", "Eyebrow"),
-      text("title", "Headline"),
-      optional("body", "Text", { multiline: true }),
-    ],
+    fields: [text("title", "Headline"), optional("body", "Text", { multiline: true })],
   },
 ];
 

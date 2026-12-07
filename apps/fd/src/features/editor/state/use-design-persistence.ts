@@ -16,7 +16,6 @@ import { routes } from "@/lib/routes";
 const LOCAL_DEBOUNCE_MS = 600;
 /** Gallery preview: the front view, square JPEG. */
 const PREVIEW_SIZE = 640;
-const SERVER_AUTOSAVE_MS = 5000;
 
 export function useDesignPersistence(productKey: string) {
   const router = useRouter();
@@ -24,10 +23,9 @@ export function useDesignPersistence(productKey: string) {
   const { data: user } = useSession();
   const doc = useEditorStore((s) => s.doc);
   const dirty = useEditorStore((s) => s.dirty);
-  const designId = useEditorStore((s) => s.design.id);
   const saving = useRef(false);
 
-  // Local recovery draft.
+  // Local recovery draft (this browser only; the server gets the design only from Хадгалах).
   useEffect(() => {
     if (!doc || !dirty) return;
     const t = setTimeout(() => {
@@ -39,10 +37,10 @@ export function useDesignPersistence(productKey: string) {
 
   const save = useCallback(
     /**
-     * `sharing`: the choice from the save dialog (explicit saves only; autosaves leave it).
+     * `sharing`: the choice from the save dialog; without one (Ctrl+S) sharing stays as it is.
      * Sharing publicly sends the front view as the gallery preview.
      */
-    async (opts: { silent?: boolean; sharing?: DesignShareChoice } = {}) => {
+    async (opts: { sharing?: DesignShareChoice } = {}) => {
       const state = useEditorStore.getState();
       const { doc: current, config, design } = state;
       if (!current || !config || saving.current) return false;
@@ -95,7 +93,7 @@ export function useDesignPersistence(productKey: string) {
             ? (err.detailLines[0] ?? err.message)
             : t.editor.notices.saveFailed;
         state.setSave({ status: "error", message });
-        if (!opts.silent) state.notify(message, "error");
+        state.notify(message, "error");
         return false;
       } finally {
         saving.current = false;
@@ -103,13 +101,6 @@ export function useDesignPersistence(productKey: string) {
     },
     [user, router, productKey, qc],
   );
-
-  // Server autosave for designs that already exist.
-  useEffect(() => {
-    if (!user || !designId || !dirty) return;
-    const t = setTimeout(() => void save({ silent: true }), SERVER_AUTOSAVE_MS);
-    return () => clearTimeout(t);
-  }, [doc, dirty, designId, user, save]);
 
   // Warn before leaving with unsaved changes.
   useEffect(() => {

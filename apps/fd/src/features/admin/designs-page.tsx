@@ -54,7 +54,9 @@ export function DesignsPage() {
       {q.isPending && <LoadingState />}
       {q.data?.length === 0 && <EmptyState>{current.empty}</EmptyState>}
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {q.data?.map((d) => <ReviewCard key={d.id} design={d} />)}
+        {q.data?.map((d) => (
+          <ReviewCard key={d.id} design={d} />
+        ))}
       </ul>
     </>
   );

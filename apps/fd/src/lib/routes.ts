@@ -12,6 +12,8 @@ export const routes = {
     return qs ? `/shop?${qs}` : "/shop";
   },
   product: (slug: string) => `/products/${encodeURIComponent(slug)}`,
+  /** Хадгалсан бараа: products saved with the heart (kept in this browser). */
+  saved: () => "/saved",
   /**
    * Opens the design studio: `design` reopens a saved design, `from` starts a new one from a
    * gallery design, `color` pre-selects a garment colour for a fresh one.
@@ -24,8 +26,8 @@ export const routes = {
     const qs = sp.toString();
     return `/editor/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
   },
-  /** Home sections that act as destinations (nav "Загвар бүтээх", order check). */
-  studio: () => "/#studio",
+  /** The design studio: every 3D garment in a grid; a card opens the editor (nav "Загвар бүтээх"). */
+  studio: () => "/studio",
   /** Загварын галерей: designs customers shared and staff approved. */
   gallery: () => "/designs",
   trackOrder: () => "/#track-order",

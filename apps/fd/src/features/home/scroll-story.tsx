@@ -182,9 +182,6 @@ function StepCopy(props: StepProps) {
   const s = content.steps[step]!;
   return (
     <div className="flex flex-col items-start gap-4 lg:gap-6">
-      <p className="type-label-s text-fg-tertiary">
-        {t.common.pager(step + 1, TOTAL)} · {content.eyebrow}
-      </p>
       <h3 className="type-display-s text-fg lg:type-display-m">{s.title}</h3>
       <p className="type-body-m text-fg-secondary lg:type-body-l">{s.body}</p>
       <StepExtra {...props} />
