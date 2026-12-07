@@ -17,8 +17,8 @@ export function GalleryPage() {
   const q = useQuery({ queryKey: ["gallery", "designs"], queryFn: galleryApi.designs });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <header className="mb-8 max-w-2xl space-y-2">
+    <div className="mx-auto max-w-7xl px-4 py-10 max-lg:py-5 sm:px-6">
+      <header className="mb-8 max-w-2xl space-y-2 max-lg:mb-4 max-lg:space-y-1">
         <h1 className="type-display-m">{G.title}</h1>
         <p className="type-body-m text-fg-secondary">{G.lead}</p>
         {q.data && <p className="type-body-s text-fg-tertiary">{G.count(q.data.length)}</p>}
@@ -32,7 +32,7 @@ export function GalleryPage() {
           </Button>
         </div>
       ) : q.isPending ? (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 max-lg:gap-x-3 max-lg:gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
             <li key={i} className="space-y-3">
               <Skeleton className="aspect-square rounded-lg" />
@@ -48,7 +48,7 @@ export function GalleryPage() {
           </Link>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 max-lg:gap-x-3 max-lg:gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {q.data.map((d) => (
             <DesignCard key={d.id} design={d} />
           ))}

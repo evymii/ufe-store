@@ -125,7 +125,7 @@ export function CheckoutPage() {
 
   if (hydrated && !lines.length && !place.isSuccess)
     return (
-      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+      <div className="mx-auto max-w-xl px-4 py-24 text-center max-lg:py-12">
         <h1 className="type-heading-m">{t.cart.empty}</h1>
         <Link href={routes.shop()} className={cn(buttonVariants(), "mt-6")}>
           {t.cart.browse}
@@ -189,6 +189,7 @@ export function CheckoutPage() {
         aria-invalid={!!errors[k]}
         aria-describedby={errors[k] ? `co-${k}-err` : hint ? `co-${k}-hint` : undefined}
         {...props}
+        className={cn("max-lg:h-11", props.className)}
       />
       {errors[k] ? (
         <p id={`co-${k}-err`} className="type-body-s text-danger">
@@ -205,17 +206,17 @@ export function CheckoutPage() {
   );
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_380px]">
-      <form onSubmit={submit} noValidate className="space-y-8">
-        <div className="space-y-2">
+    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 max-lg:gap-5 max-lg:py-5 sm:px-6 lg:grid-cols-[1fr_380px]">
+      <form onSubmit={submit} noValidate className="space-y-8 max-lg:space-y-5">
+        <div className="space-y-2 max-lg:space-y-1">
           <h1 className="type-display-m">{K.title}</h1>
           <p className="type-body-m text-fg-secondary">{K.lead}</p>
         </div>
 
-        <fieldset className="space-y-4">
-          <legend className="type-heading-s mb-3">{K.contact}</legend>
+        <fieldset className="space-y-4 max-lg:space-y-3">
+          <legend className="type-heading-s mb-3 max-lg:mb-2">{K.contact}</legend>
           {field("name", K.name, { autoComplete: "name", required: true, maxLength: 80 })}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 max-lg:gap-3 sm:grid-cols-2">
             {field(
               "phone",
               K.phone,
@@ -243,7 +244,7 @@ export function CheckoutPage() {
           </label>
         </fieldset>
 
-        <section className="space-y-2 rounded-2xl bg-canvas p-5">
+        <section className="space-y-2 rounded-2xl bg-canvas p-5 max-lg:rounded-xl max-lg:p-4">
           <h2 className="type-heading-s flex items-center gap-2">
             <Landmark className="size-5" /> {K.payment}
           </h2>
@@ -276,14 +277,14 @@ export function CheckoutPage() {
         </Button>
       </form>
 
-      <aside className="h-fit space-y-4 rounded-2xl border border-line bg-surface p-6 lg:sticky lg:top-24">
+      <aside className="h-fit space-y-4 rounded-2xl border border-line bg-surface p-6 max-lg:space-y-3 max-lg:rounded-xl max-lg:p-4 lg:sticky lg:top-24">
         <div className="flex items-center justify-between">
           <h2 className="type-heading-s">{K.yourOrder}</h2>
           <Link href={routes.cart()} className="type-body-s text-fg-brand underline">
             {K.editCart}
           </Link>
         </div>
-        <ul className="space-y-4">
+        <ul className="space-y-4 max-lg:space-y-3">
           {groupCartLines(lines).map((g) => {
             const first = g.lines[0]!.line;
             const src = first.previewUrl ?? first.imageUrl;

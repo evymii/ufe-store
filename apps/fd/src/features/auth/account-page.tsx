@@ -35,13 +35,13 @@ export function AccountPage() {
 
   if (!session.data)
     return (
-      <div className="mx-auto max-w-5xl px-6 py-12">
+      <div className="mx-auto max-w-5xl px-6 py-12 max-lg:px-4 max-lg:py-6">
         <Skeleton className="h-10 w-64" />
       </div>
     );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-5xl space-y-10 px-4 py-12 max-lg:space-y-6 max-lg:py-6 sm:px-6">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight">Hi, {session.data.name}</h1>
         <p className="text-sm text-neutral-500">{session.data.email}</p>

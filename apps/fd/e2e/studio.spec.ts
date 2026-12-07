@@ -35,7 +35,8 @@ test("“Загвар бүтээх” opens the studio grid; a card opens the ed
   const cards = page.getByRole("link", { name: /дээр загвар бүтээх$/ });
   await expect(cards.first()).toBeVisible({ timeout: 30_000 });
   // One shared canvas draws every card's 3D garment.
-  await expect(page.locator("canvas")).toHaveCount(1);
+  // (Home, kept alive in the background after navigating, may hold hidden canvases of its own.)
+  await expect(page.locator("canvas").filter({ visible: true })).toHaveCount(1);
 
   const last = cards.last();
   const label = (await last.getAttribute("aria-label"))!;

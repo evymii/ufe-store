@@ -38,13 +38,17 @@ export function ProductImage({
 export function ProductCard({ product }: { product: ProductSummaryDto }) {
   const href = routes.product(product.slug);
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 max-lg:gap-2">
       <div className="relative aspect-[296/340] overflow-hidden rounded-lg bg-canvas">
         <Link href={href} tabIndex={-1} aria-hidden className="block size-full">
           <ProductImage product={product} className="transition duration-500 hover:scale-[1.03]" />
         </Link>
-        <SaveButton product={product} variant="card" className="absolute top-3 right-3" />
-        <div className="absolute bottom-3 left-3 flex gap-1.5">
+        <SaveButton
+          product={product}
+          variant="card"
+          className="absolute top-3 right-3 max-lg:top-2 max-lg:right-2 max-lg:size-8"
+        />
+        <div className="absolute bottom-3 left-3 flex gap-1.5 max-lg:bottom-2 max-lg:left-2">
           {product.compareAtPrice !== null && product.inStock && (
             <Badge variant="tag" className="bg-danger text-fg-inverse">
               {t.product.sale}
@@ -61,7 +65,9 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
       </div>
       <div className="flex items-start gap-2">
         <Link href={href} className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="type-label-l truncate text-fg">{product.name}</span>
+          <span className="type-label-l truncate text-fg max-lg:line-clamp-2 max-lg:whitespace-normal">
+            {product.name}
+          </span>
           <span className="type-body-m flex items-baseline gap-2 tabular-nums">
             <span className={product.compareAtPrice !== null ? "text-danger" : "text-fg-secondary"}>
               {formatMoney(product.basePrice, product.currency)}
@@ -83,7 +89,7 @@ export function ProductCard({ product }: { product: ProductSummaryDto }) {
         <Link
           href={href}
           aria-label={t.product.quickAdd(product.name)}
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-fg transition-colors hover:bg-brand hover:text-fg-inverse"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-tint text-fg transition-colors hover:bg-brand hover:text-fg-inverse max-lg:size-8"
         >
           <Plus className="size-4.5" />
         </Link>

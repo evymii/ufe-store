@@ -370,22 +370,23 @@ function EditorWorkspace({
         )}
         <main {...studioTargetProps} className="relative min-h-0 flex-1 bg-canvas">
           <EditorViewport config={config} />
+          <GarmentSwitcher current={config.productSlug} className="absolute top-2 left-2 z-10" />
           <CameraBar className="bottom-3" />
         </main>
         <section
-          className="flex max-h-[42dvh] min-h-0 flex-col rounded-t-2xl border-t border-line bg-surface shadow-[0_-8px_24px_rgb(14_16_20/0.06)]"
+          className="flex max-h-[38dvh] min-h-0 flex-col rounded-t-2xl border-t border-line bg-surface shadow-[0_-8px_24px_rgb(14_16_20/0.06)]"
           aria-label={selectedId ? E.inspector.eyebrow : TOOLS.find((x) => x.key === tool)?.label}
         >
           <span
             aria-hidden
-            className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong"
+            className="mx-auto mt-1.5 h-1 w-10 shrink-0 rounded-full bg-line-strong"
           />
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-3">
             {selectedId ? <Inspector /> : panel}
           </div>
           <SummaryBar onAdd={() => setOrderOpen(true)} />
         </section>
-        <nav className="grid shrink-0 grid-cols-4 gap-1 border-t border-line bg-surface p-1.5">
+        <nav className="grid shrink-0 grid-cols-4 gap-1 border-t border-line bg-surface p-1">
           {enabledTools.map((tl) => (
             <ToolButton
               key={tl.key}
@@ -497,7 +498,7 @@ function ToolButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "type-label-s flex w-18 flex-col items-center gap-1.5 rounded-xl py-3 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+        "type-label-s flex w-18 flex-col items-center gap-1.5 rounded-xl py-3 transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40 max-md:w-auto max-md:gap-0.5 max-md:py-1.5",
         active ? "bg-brand-tint text-fg-brand" : "text-fg-secondary hover:bg-canvas",
       )}
     >
@@ -608,7 +609,12 @@ function TopBar({
   );
 
   return (
-    <header className="relative flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 md:px-4">
+    <header
+      className={cn(
+        "relative flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 md:px-4",
+        compact && "h-12 gap-1",
+      )}
+    >
       <Link
         className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
         aria-label={E.top.back}
@@ -616,8 +622,8 @@ function TopBar({
       >
         <ArrowLeft />
       </Link>
-      <GarmentSwitcher current={config.productSlug} className={compact ? "max-w-32" : undefined} />
-      <div className={cn("flex min-w-0 gap-x-3", compact ? "flex-col" : "items-center")}>
+      {!compact && <GarmentSwitcher current={config.productSlug} />}
+      <div className={cn("flex min-w-0 gap-x-3", compact ? "flex-1 flex-col" : "items-center")}>
         <label className="group flex min-w-0 items-center gap-1.5">
           <input
             aria-label={E.top.designName}
@@ -629,7 +635,7 @@ function TopBar({
             }}
             className={cn(
               "min-w-0 truncate rounded bg-transparent outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-              compact ? "type-label-l w-44" : "type-heading-s w-80",
+              compact ? "type-label-l w-full" : "type-heading-s w-80",
             )}
           />
           {!compact && <Pencil className="size-4 shrink-0 text-fg-tertiary" aria-hidden />}
@@ -854,7 +860,7 @@ function SummaryCard({ onAdd, className }: { onAdd: () => void; className?: stri
 function SummaryBar({ onAdd }: { onAdd: () => void }) {
   const s = useSummary();
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-3">
+    <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-2">
       <div className="min-w-0">
         <p className="type-body-s truncate text-fg-secondary">{s.productName}</p>
         {s.orderable ? (

@@ -158,6 +158,10 @@
   line-height: 1.04;
   letter-spacing: -0.01em;
   text-transform: uppercase;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 2.25rem;
+  }
 }
 @utility type-display-l {
   font-family: var(--font-display);
@@ -166,6 +170,10 @@
   line-height: 1.1;
   letter-spacing: -0.005em;
   text-transform: uppercase;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 1.875rem;
+  }
 }
 @utility type-display-m {
   font-family: var(--font-display);
@@ -174,6 +182,10 @@
   line-height: 1.16;
   letter-spacing: 0;
   text-transform: uppercase;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 1.625rem;
+  }
 }
 @utility type-display-s {
   font-family: var(--font-display);
@@ -182,6 +194,10 @@
   line-height: 1.24;
   letter-spacing: 0.005em;
   text-transform: uppercase;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 1.25rem;
+  }
 }
 @utility type-heading-m {
   font-family: var(--font-sans);
@@ -189,6 +205,10 @@
   font-size: 1.5rem;
   line-height: 1.33;
   letter-spacing: -0.01em;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 1.25rem;
+  }
 }
 @utility type-heading-s {
   font-family: var(--font-sans);
@@ -196,36 +216,60 @@
   font-size: 1.125rem;
   line-height: 1.44;
   letter-spacing: -0.005em;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 1rem;
+  }
 }
 @utility type-body-l {
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: 1.125rem;
   line-height: 1.56;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 0.9375rem;
+  }
 }
 @utility type-body-m {
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: 1rem;
   line-height: 1.5;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 0.9375rem;
+  }
 }
 @utility type-body-s {
   font-family: var(--font-sans);
   font-weight: 400;
   font-size: 0.875rem;
   line-height: 1.43;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 0.8125rem;
+  }
 }
 @utility type-label-l {
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: 1rem;
   line-height: 1.25;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 0.9375rem;
+  }
 }
 @utility type-label-m {
   font-family: var(--font-sans);
   font-weight: 500;
   font-size: 0.875rem;
   line-height: 1.43;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 0.8125rem;
+  }
 }
 @utility type-label-s {
   font-family: var(--font-sans);
@@ -234,6 +278,10 @@
   line-height: 1.33;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 0.6875rem;
+  }
 }
 
 /* Monospaced, widely tracked uppercase statement title (Home "Mission"). */
@@ -252,6 +300,10 @@
   font-weight: 500;
   font-size: 1.375rem;
   line-height: 1.45;
+  /* Phones and tablets: the compact scale; desktop (≥ 1024px) keeps the sizes above. */
+  @media (width < 64rem) {
+    font-size: 1.125rem;
+  }
 }
 
 /* Brand → ink diagonal used by the hero video, the close-up and video cards (also their

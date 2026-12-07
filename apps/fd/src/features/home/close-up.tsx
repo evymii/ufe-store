@@ -38,13 +38,13 @@ function FeatureCard({ content: c, className }: { content: CloseUpContent; class
       data-cu-feature
       data-cu-reveal
       className={cn(
-        "relative flex-col items-start gap-4 border border-line bg-surface p-6 lg:p-8",
+        "relative flex-col items-start gap-4 border border-line bg-surface p-6 max-lg:gap-2.5 max-lg:p-4 lg:p-8",
         className,
       )}
     >
       <CropMarks />
       <h3 className="type-display-s text-fg">{c.featureTitle}</h3>
-      <p className="type-body-l text-fg-secondary">{c.featureBody}</p>
+      <p className="type-body-l text-fg-secondary max-lg:type-body-s">{c.featureBody}</p>
       <Link href={routes.studio()} className={buttonVariants({ size: "lg" })}>
         {c.cta}
       </Link>
@@ -204,10 +204,10 @@ export function CloseUp({ content }: { content: CloseUpContent }) {
     <section ref={root} aria-label={content.title} className="overflow-x-clip bg-studio">
       <div
         data-cu-stage
-        className="relative mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-16 lg:flex-row lg:items-stretch lg:justify-between lg:gap-16 lg:px-20 lg:py-24"
+        className="relative mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-16 max-lg:gap-4 max-lg:py-8 lg:flex-row lg:items-stretch lg:justify-between lg:gap-16 lg:px-20 lg:py-24"
       >
         {/* Copy column */}
-        <div className="flex flex-col gap-8 lg:max-w-110 lg:min-w-0 lg:flex-1 lg:justify-between">
+        <div className="flex flex-col gap-8 max-lg:gap-0 lg:max-w-110 lg:min-w-0 lg:flex-1 lg:justify-between">
           <div className="flex flex-col gap-4 lg:gap-6">
             <h2 data-cu-reveal className="overflow-hidden pb-1">
               <span data-cu-title className="type-display-l block text-fg lg:type-display-xl">
@@ -249,7 +249,7 @@ export function CloseUp({ content }: { content: CloseUpContent }) {
         </div>
 
         {/* Gallery: big shot + three colourways stacked from the top */}
-        <div className="flex flex-col gap-3 lg:grid lg:w-full lg:max-w-170 lg:grid-cols-7 lg:gap-4">
+        <div className="flex flex-col gap-3 max-lg:grid max-lg:grid-cols-3 max-lg:gap-2 lg:grid lg:w-full lg:max-w-170 lg:grid-cols-7 lg:gap-4">
           <Shot
             big
             shot={big}
@@ -257,11 +257,11 @@ export function CloseUp({ content }: { content: CloseUpContent }) {
             sizes="(min-width: 1024px) 32vw, 100vw"
             dimmed={dim(0)}
             onHover={setHovered}
-            className="aspect-4/5 w-full lg:col-span-5 lg:aspect-5/8"
+            className="aspect-4/5 w-full max-lg:col-span-2 max-lg:aspect-auto max-lg:h-full lg:col-span-5 lg:aspect-5/8"
           />
           <div
             data-cu-reveal
-            className="grid grid-cols-3 gap-3 lg:col-span-2 lg:flex lg:flex-col lg:justify-between"
+            className="grid grid-cols-3 gap-3 max-lg:flex max-lg:flex-col max-lg:gap-2 lg:col-span-2 lg:flex lg:flex-col lg:justify-between"
           >
             {side.map((s, i) => (
               <Shot

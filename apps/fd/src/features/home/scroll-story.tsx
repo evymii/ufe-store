@@ -181,7 +181,7 @@ function StepCopy(props: StepProps) {
   const { step, content } = props;
   const s = content.steps[step]!;
   return (
-    <div className="flex flex-col items-start gap-4 lg:gap-6">
+    <div className="flex flex-col items-start gap-4 max-lg:gap-2.5 lg:gap-6">
       <h3 className="type-display-s text-fg lg:type-display-m">{s.title}</h3>
       <p className="type-body-m text-fg-secondary lg:type-body-l">{s.body}</p>
       <StepExtra {...props} />
@@ -292,7 +292,7 @@ export function ScrollStory({
       ref={stageRef}
       // Phones: a third of the screen (never taller than before), so every step's copy fits
       // above the tab bar without the stage changing size between steps.
-      className="relative h-[34svh] max-h-79 w-full overflow-hidden rounded-xl bg-canvas lg:h-165 lg:max-h-none lg:w-180 lg:shrink-0"
+      className="relative h-[34svh] max-h-79 w-full overflow-hidden rounded-xl bg-canvas max-lg:h-[40svh] max-lg:max-h-90 lg:h-165 lg:max-h-none lg:w-180 lg:shrink-0"
     >
       {near && config && zoneColors && (
         <StoryStage
@@ -329,8 +329,8 @@ export function ScrollStory({
       className="bg-surface"
     >
       {reduced ? (
-        <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 lg:flex-row lg:items-start lg:gap-20 lg:p-20">
-          <ol className="flex flex-col gap-12 lg:w-120 lg:shrink-0">
+        <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 max-lg:gap-6 max-lg:py-8 lg:flex-row lg:items-start lg:gap-20 lg:p-20">
+          <ol className="flex flex-col gap-12 max-lg:gap-7 lg:w-120 lg:shrink-0">
             {content.steps.map((_, i) => (
               <li key={i}>
                 <StepCopy step={i} {...extra} />
@@ -343,7 +343,7 @@ export function ScrollStory({
         <div
           data-pin
           // touch-pan-y: a sideways finger reaches the swipe handler instead of panning.
-          className="mx-auto flex h-svh max-w-screen-2xl touch-pan-y flex-col gap-5 px-4 pt-6 lg:flex-row lg:items-center lg:gap-20 lg:p-20"
+          className="mx-auto flex h-svh max-w-screen-2xl touch-pan-y flex-col gap-5 px-4 pt-6 max-lg:gap-3 max-lg:pt-4 lg:flex-row lg:items-center lg:gap-20 lg:p-20"
         >
           <div className="lg:hidden">
             <Progress step={step} />

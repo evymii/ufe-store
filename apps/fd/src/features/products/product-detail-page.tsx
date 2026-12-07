@@ -80,10 +80,10 @@ function ProductView({ product: p }: { product: ProductDetailDto }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-screen-2xl items-start gap-10 px-4 py-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16 lg:px-20 lg:py-14">
+    <div className="mx-auto grid max-w-screen-2xl items-start gap-10 px-4 py-10 max-lg:gap-5 max-lg:py-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16 lg:px-20 lg:py-14">
       <Gallery product={p} />
 
-      <div className="flex flex-col gap-8 lg:sticky lg:top-24">
+      <div className="flex flex-col gap-8 max-lg:gap-5 lg:sticky lg:top-24">
         <div className="flex flex-col gap-2">
           <Link
             href={routes.shop({ category: p.category.slug })}
@@ -104,8 +104,8 @@ function ProductView({ product: p }: { product: ProductDetailDto }) {
           </p>
         </div>
 
-        <fieldset className="flex flex-col gap-3">
-          <legend className="type-label-m mb-3 text-fg">{t.product.sizes}</legend>
+        <fieldset className="flex flex-col gap-3 max-lg:gap-2">
+          <legend className="type-label-m mb-3 text-fg max-lg:mb-2">{t.product.sizes}</legend>
           <div className="flex flex-wrap gap-2">
             {p.variants.map((v) => (
               <button
@@ -128,11 +128,11 @@ function ProductView({ product: p }: { product: ProductDetailDto }) {
           {!p.inStock && <p className="type-body-s text-danger">{t.product.soldOutNote}</p>}
         </fieldset>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 max-lg:gap-2">
           <div
             role="group"
             aria-label={t.product.quantity}
-            className="flex h-12 items-center rounded-full border border-line-strong"
+            className="flex h-12 items-center rounded-full border border-line-strong max-lg:h-11"
           >
             <Button
               size="icon-sm"
@@ -162,13 +162,13 @@ function ProductView({ product: p }: { product: ProductDetailDto }) {
           >
             <ShoppingBag /> {selected ? t.product.addToCart : t.product.chooseSize}
           </Button>
-          <SaveButton product={p} variant="page" />
+          <SaveButton product={p} variant="page" className="max-lg:size-11" />
         </div>
 
         {p.customizable && (
           <section
             aria-labelledby="customise-title"
-            className="flex flex-col items-start gap-3 rounded-xl bg-brand-tint p-5"
+            className="flex flex-col items-start gap-3 rounded-xl bg-brand-tint p-5 max-lg:gap-2 max-lg:p-4"
           >
             <h2 id="customise-title" className="type-label-l flex items-center gap-2 text-fg">
               <Sparkles className="size-4.5 text-fg-brand" /> {t.product.customise.title}
@@ -181,7 +181,7 @@ function ProductView({ product: p }: { product: ProductDetailDto }) {
         )}
 
         {p.description && (
-          <div className="flex flex-col gap-2 border-t border-line pt-6">
+          <div className="flex flex-col gap-2 border-t border-line pt-6 max-lg:pt-4">
             <h2 className="type-label-m text-fg">{t.product.details}</h2>
             <p className="type-body-m whitespace-pre-line text-fg-secondary">{p.description}</p>
           </div>
@@ -196,12 +196,16 @@ function Gallery({ product: p }: { product: ProductDetailDto }) {
   const [index, setIndex] = useState(0);
   const current = p.images[index] ?? p.images[0];
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 max-lg:gap-2">
       <div className="aspect-[4/5] overflow-hidden rounded-xl bg-canvas">
         <ProductImage product={{ name: p.name, image: current ?? null }} />
       </div>
       {p.images.length > 1 && (
-        <div role="group" aria-label={t.product.photos} className="flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label={t.product.photos}
+          className="flex flex-wrap gap-2 max-lg:-mx-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4"
+        >
           {p.images.map((img, i) => (
             <button
               key={img.id}
@@ -210,7 +214,7 @@ function Gallery({ product: p }: { product: ProductDetailDto }) {
               aria-pressed={i === index}
               onClick={() => setIndex(i)}
               className={cn(
-                "size-18 overflow-hidden rounded-md border-2 bg-canvas transition-colors",
+                "size-18 shrink-0 overflow-hidden rounded-md border-2 bg-canvas transition-colors max-lg:size-14",
                 i === index ? "border-fg" : "border-transparent hover:border-line-strong",
               )}
             >

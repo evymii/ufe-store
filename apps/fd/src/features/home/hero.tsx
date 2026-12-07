@@ -69,7 +69,7 @@ export function Hero({ content }: { content: HeroContent }) {
   return (
     <section
       ref={root}
-      className="relative isolate flex h-165 touch-pan-y flex-col items-center justify-end gap-4 overflow-hidden bg-hero px-4 pt-6 pb-10 text-center text-fg-inverse lg:h-190 lg:gap-6 lg:px-20 lg:pt-20 lg:pb-16"
+      className="relative isolate flex h-165 touch-pan-y flex-col items-center justify-end gap-4 overflow-hidden bg-hero px-4 pt-6 pb-10 text-center text-fg-inverse max-lg:h-135 max-lg:gap-3 max-lg:pb-8 lg:h-190 lg:gap-6 lg:px-20 lg:pt-20 lg:pb-16"
     >
       <div aria-hidden className="absolute inset-0 -z-10">
         {slides.map((slide, i) => (
@@ -87,7 +87,10 @@ export function Hero({ content }: { content: HeroContent }) {
       <p data-hero-line className="type-label-s">
         {content.eyebrow}
       </p>
-      <h1 data-hero-line className="type-display-m text-balance lg:type-display-xl">
+      <h1
+        data-hero-line
+        className="type-display-m text-balance max-lg:type-display-l lg:type-display-xl"
+      >
         {content.title}
       </h1>
       <p data-hero-line className="type-body-m max-w-3xl text-fg-inverse/80 lg:type-body-l">
@@ -95,12 +98,21 @@ export function Hero({ content }: { content: HeroContent }) {
       </p>
       <div
         data-hero-line
-        className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:justify-center"
+        className="flex w-full flex-col gap-3 max-sm:mt-1 max-sm:flex-row max-sm:gap-2 sm:w-auto sm:flex-row sm:justify-center"
       >
-        <Link href={routes.studio()} className={buttonVariants({ size: "lg" })}>
+        <Link
+          href={routes.studio()}
+          className={cn(buttonVariants({ size: "lg" }), "max-sm:flex-1 max-sm:px-3")}
+        >
           {t.common.startDesign}
         </Link>
-        <Link href={routes.shop()} className={buttonVariants({ size: "lg", variant: "inverse" })}>
+        <Link
+          href={routes.shop()}
+          className={cn(
+            buttonVariants({ size: "lg", variant: "inverse" }),
+            "max-sm:flex-1 max-sm:px-3",
+          )}
+        >
           {t.common.browseReady}
         </Link>
       </div>

@@ -24,11 +24,11 @@ const buttonVariants = cva(
       },
       size: {
         default: "type-label-m h-10 gap-2 px-4",
-        lg: "type-label-l h-13 gap-2 px-6",
+        lg: "type-label-l h-13 gap-2 px-6 max-lg:h-11 max-lg:px-5",
         sm: "type-label-m h-8 gap-1.5 px-3 [&_svg:not([class*='size-'])]:size-3.5",
         xs: "h-6 gap-1 px-2 text-xs font-medium [&_svg:not([class*='size-'])]:size-3",
         icon: "size-10",
-        "icon-lg": "size-13",
+        "icon-lg": "size-13 max-lg:size-11",
         "icon-sm": "size-8",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
       },

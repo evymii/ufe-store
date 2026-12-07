@@ -58,7 +58,10 @@ export function YourTurn({
     : routes.shop();
 
   const picker = (
-    <div data-reveal className="flex w-full flex-col gap-5 rounded-xl bg-surface p-6">
+    <div
+      data-reveal
+      className="flex w-full flex-col gap-5 rounded-xl bg-surface p-6 max-lg:gap-3 max-lg:p-4"
+    >
       <p className="type-label-s text-fg-tertiary">{t.home.yourTurn.garment}</p>
       {loading ? (
         <div className="h-10 w-48 animate-pulse rounded-full bg-canvas" />
@@ -68,6 +71,7 @@ export function YourTurn({
           options={garments.map((g) => ({ value: g.slug, label: g.name }))}
           value={active?.slug ?? null}
           onChange={setSlug}
+          className="max-lg:-mx-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4 max-lg:pb-1"
         />
       )}
       {options.length > 0 && (
@@ -89,7 +93,7 @@ export function YourTurn({
 
   return (
     <section id="studio" ref={root} className="scroll-mt-18 bg-canvas">
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-12 lg:grid lg:min-h-180 lg:grid-rows-[auto_auto_1fr] lg:grid-cols-[--spacing(85)_1fr_--spacing(85)] lg:gap-x-10 lg:gap-y-2 lg:px-20 lg:py-8">
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-12 max-lg:gap-4 max-lg:py-8 lg:grid lg:min-h-180 lg:grid-rows-[auto_auto_1fr] lg:grid-cols-[--spacing(85)_1fr_--spacing(85)] lg:gap-x-10 lg:gap-y-2 lg:px-20 lg:py-8">
         {content.eyebrow && (
           <p className="type-label-s text-fg-secondary lg:col-span-3">{content.eyebrow}</p>
         )}
@@ -99,7 +103,7 @@ export function YourTurn({
 
         <div
           {...studioGarmentProps}
-          className="relative h-100 lg:col-start-2 lg:row-start-3 lg:h-130"
+          className="relative h-100 max-lg:h-80 lg:col-start-2 lg:row-start-3 lg:h-130"
         >
           {config.isError ? (
             <p className="type-body-s grid size-full place-items-center text-center text-fg-secondary">
@@ -119,10 +123,10 @@ export function YourTurn({
 
         <div
           data-reveal
-          className="flex flex-col gap-6 lg:col-start-1 lg:row-start-3 lg:self-end lg:pb-16"
+          className="flex flex-col gap-6 max-lg:gap-3 lg:col-start-1 lg:row-start-3 lg:self-end lg:pb-16"
         >
           <p className="type-body-l text-fg-secondary">{content.body}</p>
-          <div className="flex flex-col items-start gap-3">
+          <div className="flex flex-col items-start gap-3 max-sm:flex-row max-sm:items-center max-sm:gap-1">
             <StudioLink href={studioHref} className={buttonVariants({ size: "lg" })}>
               {t.common.startDesign}
             </StudioLink>

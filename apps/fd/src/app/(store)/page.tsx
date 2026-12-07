@@ -12,7 +12,7 @@ async function Home() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div aria-hidden className="h-165 bg-hero lg:h-190" />}>
+    <Suspense fallback={<div aria-hidden className="h-165 bg-hero max-lg:h-135 lg:h-190" />}>
       <Home />
     </Suspense>
   );

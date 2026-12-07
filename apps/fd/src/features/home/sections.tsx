@@ -33,7 +33,7 @@ export function Featured({ content }: { content: HomeSectionDto<"featured"> }) {
 
   return (
     <section ref={root} aria-labelledby="featured-title" className="bg-page">
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-16 lg:gap-12 lg:px-20 lg:py-24">
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-16 max-lg:gap-4 max-lg:py-8 lg:gap-12 lg:px-20 lg:py-24">
         <div data-reveal className="flex items-end justify-between gap-4">
           <h2 id="featured-title" className="type-display-m text-fg lg:type-display-l">
             {content.title}
@@ -69,7 +69,7 @@ export function Featured({ content }: { content: HomeSectionDto<"featured"> }) {
             </Link>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-8">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 max-lg:gap-x-3 max-lg:gap-y-5 lg:grid-cols-4 lg:gap-8">
           {featured.isLoading &&
             Array.from({ length: PAGE_SIZE }, (_, i) => <ProductCardSkeleton key={i} />)}
           {shown.map((p) => (
@@ -113,7 +113,7 @@ export function OrderCheck({ content }: { content: HomeSectionDto<"track"> }) {
       aria-labelledby="track-title"
       className="scroll-mt-18 bg-inverse text-fg-inverse"
     >
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-12 lg:flex-row lg:items-center lg:gap-16 lg:px-20 lg:py-14">
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-8 px-4 py-12 max-lg:gap-4 max-lg:py-8 lg:flex-row lg:items-center lg:gap-16 lg:px-20 lg:py-14">
         <div data-reveal className="flex flex-1 flex-col gap-3">
           <h2 id="track-title" className="type-display-s">
             {content.title}

@@ -29,7 +29,7 @@ function Field({
         id={id}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className="h-10"
+        className="h-10 max-lg:h-11"
         {...props}
       />
       {error && (
@@ -175,7 +175,7 @@ export function AuthCard({
 }) {
   return (
     <div className="grid min-h-dvh place-items-center bg-canvas px-4">
-      <div className="w-full max-w-sm space-y-6 rounded-3xl bg-white p-8 shadow-sm">
+      <div className="w-full max-w-sm space-y-6 rounded-3xl bg-white p-8 shadow-sm max-lg:space-y-4 max-lg:rounded-2xl max-lg:p-5">
         <Link
           href="/"
           className="mx-auto grid size-10 place-items-center rounded-full bg-neutral-900 text-xs font-bold text-white"

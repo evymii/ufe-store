@@ -58,7 +58,7 @@ export function OrderConfirmationPage({ number }: { number: string }) {
   if (!order) return <Lookup number={number} onFound={setLooked} />;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-4xl space-y-8 px-4 py-12 max-lg:space-y-5 max-lg:py-6 sm:px-6">
       <header className="space-y-3 text-center">
         {justPlaced && <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden />}
         <h1 className="type-display-m">{justPlaced ? O.thanks : O.title(order.number)}</h1>

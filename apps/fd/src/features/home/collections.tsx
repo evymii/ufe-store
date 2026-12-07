@@ -126,7 +126,7 @@ function CollectionCard({
       href={card.href}
       aria-label={t.home.collections.open(card.name)}
       className={cn(
-        "group relative flex h-110 w-full flex-col justify-between overflow-hidden rounded-xl p-7 lg:h-150",
+        "group relative flex h-110 w-full flex-col justify-between overflow-hidden rounded-xl p-7 max-lg:h-96 max-lg:p-5 lg:h-150",
         toneOf(card, index).card,
         className,
       )}
@@ -248,13 +248,13 @@ export function Collections({ content }: { content: CollectionsContent }) {
         {pinned && !loading && <LogoSketch className="hidden lg:block" />}
         <div
           className={cn(
-            "relative mx-auto flex max-w-screen-2xl flex-col gap-6 overflow-hidden px-4 py-10 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:px-20",
+            "relative mx-auto flex max-w-screen-2xl flex-col gap-6 overflow-hidden px-4 py-10 max-lg:gap-4 max-lg:py-5 lg:flex-row lg:items-center lg:justify-between lg:gap-10 lg:px-20",
             pinned ? "h-full lg:py-0" : "lg:flex-wrap lg:py-24",
           )}
         >
           <div
             data-thread-copy
-            className="relative flex flex-col items-start gap-4 lg:w-105 lg:gap-6"
+            className="relative flex flex-col items-start gap-4 max-lg:gap-3 lg:w-105 lg:gap-6"
           >
             <h2 id="collections-title" className="type-display-m text-fg lg:type-display-l">
               <span className="lg:hidden">{content.titleShort}</span>
@@ -314,7 +314,7 @@ export function Collections({ content }: { content: CollectionsContent }) {
           </div>
 
           {loading ? (
-            <div className="relative h-110 w-full animate-pulse rounded-xl bg-canvas lg:h-150 lg:w-115" />
+            <div className="relative h-110 w-full animate-pulse rounded-xl bg-canvas max-lg:h-96 lg:h-150 lg:w-115" />
           ) : !pinned ? (
             // Reduced motion (or a single card): a 2×2 grid on desktop, a list on phones.
             <div className="relative grid w-full gap-4 lg:grid-cols-2">
@@ -326,7 +326,7 @@ export function Collections({ content }: { content: CollectionsContent }) {
             <div data-thread-stack className="relative w-full lg:w-115">
               {/* The slot: no overflow clipping here, so the incoming card is seen rising from
                 below it; the pinned section clips instead. */}
-              <div className="relative h-110 lg:h-150">
+              <div className="relative h-110 max-lg:h-96 lg:h-150">
                 {/* "Next card" edges: the next two cards' colours, one fewer per arrival. */}
                 {/* Farther strip first so the nearer one paints over it; cards (z ≥ 1) cover both. */}
                 {upcoming

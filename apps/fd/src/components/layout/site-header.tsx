@@ -135,7 +135,7 @@ export function MobileTabBar() {
   return (
     <nav
       aria-label={t.nav.main}
-      className="fixed inset-x-0 bottom-0 z-40 flex justify-between border-t border-line bg-surface px-4 pt-2 pb-[max(env(safe-area-inset-bottom),--spacing(6))] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex justify-between border-t border-line bg-surface px-3 pt-1 pb-[max(env(safe-area-inset-bottom),--spacing(1.5))] md:hidden"
     >
       {tabs.map((tab) => (
         <Link
@@ -144,12 +144,12 @@ export function MobileTabBar() {
           aria-label={tab.ariaLabel}
           aria-current={tab.active ? "page" : undefined}
           className={cn(
-            "type-label-s relative flex h-12 w-20 flex-col items-center justify-center gap-1",
+            "type-label-s relative flex h-11 w-18 flex-col items-center justify-center gap-0.5",
             tab.active ? "text-fg-brand" : "text-fg-secondary",
           )}
         >
           <span className="relative">
-            <tab.icon className="size-6" aria-hidden />
+            <tab.icon className="size-5" aria-hidden />
             <IconBadge count={tab.badge ?? 0} className="-top-1.5 -right-2.5 ring-surface" />
           </span>
           {tab.label}
@@ -163,12 +163,12 @@ export function MobileTabBar() {
 export function SiteFooter() {
   return (
     <footer className="mt-auto bg-page">
-      <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 pt-16 pb-6 lg:px-20">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 pt-16 pb-6 max-lg:gap-6 max-lg:pt-8 lg:px-20">
+        <div className="flex flex-col gap-8 max-lg:gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div className="self-start">
             <Logo className="h-4.5" />
           </div>
-          <div className="flex flex-col gap-8 sm:flex-row sm:gap-16">
+          <div className="flex flex-col gap-8 max-sm:gap-4 sm:flex-row sm:gap-16">
             <address id="contact" className="flex flex-col gap-2 not-italic">
               <h2 className="type-label-s text-fg-tertiary">{t.footer.address}</h2>
               {t.footer.addressLines.map((line) => (

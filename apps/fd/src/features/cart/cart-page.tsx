@@ -45,7 +45,7 @@ export function CartPage() {
 
   if (!lines.length)
     return (
-      <div className="mx-auto max-w-xl px-4 py-24 text-center">
+      <div className="mx-auto max-w-xl px-4 py-24 text-center max-lg:py-12">
         <ShoppingBag className="mx-auto size-10 text-fg-tertiary" aria-hidden />
         <h1 className="type-heading-m mt-4">{C.empty}</h1>
         <p className="type-body-m mt-2 text-fg-secondary">{C.emptyBody}</p>
@@ -65,19 +65,19 @@ export function CartPage() {
   const pieces = lines.reduce((n, l) => n + l.quantity, 0);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px]">
-      <section className="space-y-6">
+    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 max-lg:gap-5 max-lg:py-5 sm:px-6 lg:grid-cols-[1fr_360px]">
+      <section className="space-y-6 max-lg:space-y-4">
         <h1 className="type-display-m">
           {C.title} <span className="text-fg-tertiary">· {C.pieces(pieces)}</span>
         </h1>
-        <ul className="space-y-4">
+        <ul className="space-y-4 max-lg:space-y-3">
           {groupCartLines(lines).map((g) => (
             <CartGroup key={g.key} group={g} quote={q} />
           ))}
         </ul>
       </section>
 
-      <aside className="h-fit space-y-5 rounded-2xl border border-line bg-surface p-6 lg:sticky lg:top-24">
+      <aside className="h-fit space-y-5 rounded-2xl border border-line bg-surface p-6 max-lg:space-y-3 max-lg:rounded-xl max-lg:p-4 lg:sticky lg:top-24">
         <h2 className="type-heading-s">{C.summary}</h2>
         <Totals quote={q} loading={!q} />
         <p className="type-body-s flex items-start gap-2 text-fg-secondary">
@@ -103,7 +103,7 @@ export function CartPage() {
 function Thumb({ line }: { line: CartLine }) {
   const src = line.previewUrl ?? line.imageUrl;
   return (
-    <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-canvas">
+    <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-canvas max-lg:size-18 max-lg:rounded-lg">
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" className="size-full object-cover" />
@@ -122,15 +122,15 @@ function CartGroup({ group, quote }: { group: LineGroup<CartLine>; quote?: Quote
     0,
   );
   return (
-    <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
-      <div className="flex gap-4">
+    <li className="rounded-2xl border border-line bg-surface p-4 max-lg:rounded-xl max-lg:p-3 sm:p-5">
+      <div className="flex gap-4 max-lg:gap-3">
         <Thumb line={first} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <Link
                 href={routes.product(first.slug)}
-                className="type-label-l block truncate hover:underline"
+                className="type-label-l block truncate hover:underline max-lg:line-clamp-2 max-lg:whitespace-normal"
               >
                 {first.name}
               </Link>

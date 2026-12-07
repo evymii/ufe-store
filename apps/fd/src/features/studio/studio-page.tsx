@@ -90,8 +90,8 @@ export function StudioPage() {
   const list = garments.data ?? [];
 
   return (
-    <div ref={root} className="relative mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="mb-6 flex flex-col gap-1">
+    <div ref={root} className="relative mx-auto max-w-7xl px-4 py-10 max-lg:py-5 sm:px-6">
+      <div className="mb-6 flex flex-col gap-1 max-lg:mb-4">
         <h1 className="type-display-m">{S.title}</h1>
         <p className="type-body-m max-w-2xl text-fg-secondary">{S.lead}</p>
       </div>
@@ -101,7 +101,7 @@ export function StudioPage() {
       ) : !garments.isLoading && list.length === 0 ? (
         <p className="type-body-m text-fg-secondary">{S.empty}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 max-lg:gap-x-3 max-lg:gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {garments.isLoading
             ? Array.from({ length: 4 }, (_, i) => <GarmentCardSkeleton key={i} />)
             : list.map((g) => <GarmentCard key={g.slug} garment={g} />)}

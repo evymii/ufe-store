@@ -98,14 +98,14 @@ export function SharedDesigns() {
       aria-labelledby="shared-title"
       className="relative overflow-hidden bg-canvas"
     >
-      <div className="relative mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 lg:min-h-225 lg:px-20 lg:py-18">
+      <div className="relative mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 max-lg:gap-5 max-lg:py-8 lg:min-h-225 lg:px-20 lg:py-18">
         <h2 id="shared-title" className="type-display-m text-fg lg:type-display-l">
           {t.home.shared.title}
         </h2>
 
         {!reduced ? (
           <div
-            className="relative mx-auto h-110 w-full max-w-275 touch-pan-y select-none perspective-[1700px] lg:h-135"
+            className="relative mx-auto h-110 w-full max-w-275 touch-pan-y select-none perspective-[1700px] max-lg:h-90 lg:h-135"
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}

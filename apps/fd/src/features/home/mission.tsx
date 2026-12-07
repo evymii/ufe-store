@@ -40,11 +40,11 @@ export function Mission({ content }: { content: HomeSectionDto<"mission"> }) {
 
   return (
     <section ref={root} data-section="mission" aria-labelledby="mission-title" className="bg-page">
-      <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 py-20 text-center lg:gap-8 lg:py-28">
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 py-20 text-center max-lg:gap-4 max-lg:py-10 lg:gap-8 lg:py-28">
         <Target
           data-mission-icon
           aria-hidden
-          className="size-8 stroke-[1.25] text-brand lg:size-9"
+          className="size-8 stroke-[1.25] text-brand max-lg:size-7 lg:size-9"
         />
         {/* Read as one title; the per-letter spans only exist for the typing animation. */}
         <h2 id="mission-title" aria-label={title} className="type-mono-title text-fg-brand">

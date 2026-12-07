@@ -139,8 +139,8 @@ export function ShopPage() {
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div className="mb-6 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+    <div className="mx-auto max-w-7xl px-4 py-10 max-lg:py-5 sm:px-6">
+      <div className="mb-6 flex flex-col gap-6 max-lg:mb-4 max-lg:gap-3 md:flex-row md:items-end md:justify-between">
         <div className="space-y-1">
           <h1 className="type-display-m">
             {categories.data?.find((c) => c.slug === category)?.name ?? t.common.allProducts}
@@ -149,25 +149,25 @@ export function ShopPage() {
             {total !== undefined ? t.common.items(total) : " "}
           </p>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative">
+        <div className="flex flex-col gap-3 max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-2 sm:flex-row sm:items-center">
+          <div className="relative max-sm:col-span-2">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-tertiary" />
             <Input
               aria-label={S.search}
               placeholder={S.search}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-10 w-full pl-9 sm:w-64"
+              className="h-10 w-full pl-9 max-lg:h-11 sm:w-64"
             />
           </div>
-          <label className="flex items-center">
+          <label className="flex min-w-0 items-center">
             <span className="sr-only">{S.sort}</span>
             <select
               value={sort}
               onChange={(e) =>
                 setParam({ sort: e.target.value === "newest" ? undefined : e.target.value })
               }
-              className="type-body-s h-10 rounded-full border border-line-strong bg-surface px-3 text-fg"
+              className="type-body-s h-10 rounded-full border border-line-strong bg-surface px-3 text-fg max-lg:h-11 max-sm:w-full"
             >
               {SORTS.map((s) => (
                 <option key={s} value={s}>
@@ -177,7 +177,12 @@ export function ShopPage() {
             </select>
           </label>
           {!isLg && (
-            <Button variant="outline" aria-label={S.filters} onClick={() => setSheetOpen(true)}>
+            <Button
+              variant="outline"
+              aria-label={S.filters}
+              onClick={() => setSheetOpen(true)}
+              className="max-lg:h-11 max-sm:min-w-11 max-sm:px-3"
+            >
               <SlidersHorizontal />
               {nActive > 0 && (
                 <span className="type-label-s grid min-w-5 place-items-center rounded-full bg-brand px-1.5 text-fg-inverse">
@@ -189,7 +194,11 @@ export function ShopPage() {
         </div>
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-2" role="tablist" aria-label={S.categories}>
+      <div
+        className="mb-6 flex flex-wrap gap-2 max-lg:-mx-4 max-lg:mb-4 max-lg:flex-nowrap max-lg:overflow-x-auto max-lg:px-4 max-lg:pb-1 sm:max-lg:-mx-6 sm:max-lg:px-6"
+        role="tablist"
+        aria-label={S.categories}
+      >
         {[{ slug: undefined as string | undefined, name: S.all }, ...(categories.data ?? [])].map(
           (c) => (
             <button
@@ -199,7 +208,7 @@ export function ShopPage() {
               aria-selected={category === c.slug}
               onClick={() => setParam({ category: c.slug })}
               className={cn(
-                "type-label-m h-9 rounded-full border px-4 transition-colors",
+                "type-label-m h-9 shrink-0 rounded-full border px-4 transition-colors",
                 category === c.slug
                   ? "border-inverse bg-inverse text-fg-inverse"
                   : "border-line-strong text-fg hover:border-fg",
@@ -248,7 +257,7 @@ export function ShopPage() {
           ) : (
             <div
               className={cn(
-                "grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3",
+                "grid grid-cols-2 gap-x-4 gap-y-10 max-lg:gap-x-3 max-lg:gap-y-5 md:grid-cols-3",
                 products.isPlaceholderData && "opacity-60",
               )}
               data-testid="product-grid"

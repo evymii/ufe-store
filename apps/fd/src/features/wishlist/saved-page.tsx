@@ -47,8 +47,8 @@ export function SavedPage() {
   const loading = !hydrated || (slugs.length > 0 && !products.data && !products.isError);
 
   return (
-    <div className="mx-auto max-w-screen-2xl px-4 py-10 lg:px-20 lg:py-14">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-screen-2xl px-4 py-10 max-lg:py-5 lg:px-20 lg:py-14">
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4 max-lg:mb-4 max-lg:gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="type-display-m text-fg">{S.title}</h1>
           <p className="type-body-s text-fg-secondary" aria-live="polite">
@@ -70,7 +70,7 @@ export function SavedPage() {
           </Button>
         </div>
       ) : loading ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 max-lg:gap-x-3 max-lg:gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {Array.from({ length: Math.min(Math.max(slugs.length, 4), 8) }, (_, i) => (
             <ProductCardSkeleton key={i} />
           ))}
@@ -87,7 +87,7 @@ export function SavedPage() {
           </Link>
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-10 max-lg:gap-x-3 max-lg:gap-y-5 md:grid-cols-3 lg:grid-cols-4">
           {shown.map((p) => (
             <li key={p.id}>
               <ProductCard product={p} />

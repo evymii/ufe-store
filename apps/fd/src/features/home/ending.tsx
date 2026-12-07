@@ -18,7 +18,13 @@ import { useReveal, useScrollScene } from "./motion";
  */
 const LANDING = [
   { rest: "-rotate-6", fall: -18, lift: 1.5, land: 0, float: 0 },
-  { rest: "rotate-3 mt-12 -ml-6 lg:mt-20 lg:-ml-12", fall: 14, lift: 1.9, land: 0.18, float: 1.1 },
+  {
+    rest: "rotate-3 mt-12 -ml-6 max-lg:mt-8 lg:mt-20 lg:-ml-12",
+    fall: 14,
+    lift: 1.9,
+    land: 0.18,
+    float: 1.1,
+  },
 ] as const;
 
 /**
@@ -74,19 +80,22 @@ export function Ending({ content }: { content: HomeSectionDto<"ending"> }) {
 
   return (
     <section ref={root} data-section="ending" className="overflow-clip bg-brand-tint">
-      <div className="mx-auto flex max-w-screen-2xl flex-col items-center gap-6 px-4 pt-16 pb-14 text-center lg:px-20 lg:pt-24 lg:pb-20">
+      <div className="mx-auto flex max-w-screen-2xl flex-col items-center gap-6 px-4 pt-16 pb-14 text-center max-lg:gap-4 max-lg:pt-8 max-lg:pb-8 lg:px-20 lg:pt-24 lg:pb-20">
         <p data-reveal className="type-label-s text-fg-brand">
           {content.eyebrow}
         </p>
         <h2
           data-reveal
-          className="type-display-l flex flex-wrap justify-center gap-x-8 lg:type-display-xl"
+          className="type-display-l flex flex-wrap justify-center gap-x-8 max-lg:gap-x-3 lg:type-display-xl"
         >
           <span className="text-fg">{content.titleA}</span>
           <span className="text-fg-brand">{content.titleB}</span>
         </h2>
 
-        <div data-pack-stage className="relative z-10 flex w-full max-w-200 justify-center pb-6">
+        <div
+          data-pack-stage
+          className="relative z-10 flex w-full max-w-200 justify-center pb-6 max-lg:pb-2"
+        >
           {content.packages.map(({ image }, i) => (
             <div key={i} data-pack className={cn("relative w-1/2 max-w-90", LANDING[i]?.rest)}>
               <div
@@ -108,11 +117,23 @@ export function Ending({ content }: { content: HomeSectionDto<"ending"> }) {
           ))}
         </div>
 
-        <div data-reveal className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <Link href={routes.studio()} className={buttonVariants({ size: "lg" })}>
+        <div
+          data-reveal
+          className="flex w-full flex-col gap-3 max-sm:flex-row max-sm:gap-2 sm:w-auto sm:flex-row"
+        >
+          <Link
+            href={routes.studio()}
+            className={cn(buttonVariants({ size: "lg" }), "max-sm:flex-1 max-sm:px-3")}
+          >
             {t.common.startDesign}
           </Link>
-          <Link href={routes.shop()} className={buttonVariants({ size: "lg", variant: "outline" })}>
+          <Link
+            href={routes.shop()}
+            className={cn(
+              buttonVariants({ size: "lg", variant: "outline" }),
+              "max-sm:flex-1 max-sm:px-3",
+            )}
+          >
             {t.common.browseReady}
           </Link>
         </div>
