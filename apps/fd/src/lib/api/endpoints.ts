@@ -1,5 +1,11 @@
 import type {
+  AdminDesignReviewDto,
+  DesignSaveInput,
+  DesignSharing,
+  PublicDesignDetailDto,
+  PublicDesignDto,
   SessionDto,
+  StudioGarmentDto,
   AdminHomeContentDto,
   AdminHomeSectionDto,
   HomeContentDto,
@@ -105,6 +111,8 @@ export const storeApi = {
   settings: () => api.get<StoreSettingsDto>("/store/settings"),
   /** Home section text and photos (Admin › Content), defaults included. */
   homeContent: () => api.get<HomeContentDto>("/content/home"),
+  /** Everything the 3D studio can open: products with a 3D setup and models without one. */
+  studioGarments: () => api.get<StudioGarmentDto[]>("/studio/garments"),
   categories: () => api.get<StoreCategoryDto[]>("/categories"),
   products: (params: ProductListParams = {}) =>
     api.page<ProductSummaryDto>("/products", {
@@ -124,13 +132,23 @@ export const storeApi = {
     }),
 };
 
+export type DesignShareRequest = Pick<DesignSaveInput, "sharing" | "preview">;
+
+/** Approved designs everyone can see. */
+export const galleryApi = {
+  designs: () => api.get<PublicDesignDto[]>("/gallery/designs"),
+  design: (id: string) =>
+    api.get<PublicDesignDetailDto>(`/gallery/designs/${encodeURIComponent(id)}`),
+};
+
 export const designsApi = {
   list: () => api.get<DesignSummaryDto[]>("/designs"),
   get: (id: string) => api.get<DesignDto>(`/designs/${id}`),
-  create: (name: string, document: DesignDocument) =>
-    api.post<DesignDto>("/designs", { name, document }),
-  update: (id: string, name: string, document: DesignDocument) =>
-    api.put<DesignDto>(`/designs/${id}`, { name, document }),
+  /** `share`: an explicit save's choice (with the gallery preview when PUBLIC); omit on autosave. */
+  create: (name: string, document: DesignDocument, share: DesignShareRequest = {}) =>
+    api.post<DesignDto>("/designs", { name, document, ...share }),
+  update: (id: string, name: string, document: DesignDocument, share: DesignShareRequest = {}) =>
+    api.put<DesignDto>(`/designs/${id}`, { name, document, ...share }),
   remove: (id: string) => api.delete(`/designs/${id}`),
 };
 
@@ -158,6 +176,11 @@ const form = (
 
 export const adminApi = {
   dashboard: () => api.get<DashboardStatsDto>("/admin/dashboard"),
+  /** Share requests (default: waiting for review). */
+  designReviews: (sharing: DesignSharing = "PENDING") =>
+    api.get<AdminDesignReviewDto[]>(`/admin/designs?sharing=${sharing}`),
+  approveDesign: (id: string) => api.post(`/admin/designs/${encodeURIComponent(id)}/approve`),
+  rejectDesign: (id: string) => api.post(`/admin/designs/${encodeURIComponent(id)}/reject`),
   homeContent: () => api.get<AdminHomeContentDto>("/admin/content/home"),
   updateHomeSection: <K extends HomeSectionKey>(key: K, input: HomeSectionInput<K>) =>
     api.put<AdminHomeSectionDto<K>>(`/admin/content/home/${key}`, input),

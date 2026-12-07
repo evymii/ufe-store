@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { orderableGarmentSlug } from "./support/garments";
 
 /** Figma "Editor · Mobile": tool tab bar, bottom sheet, price bar with "Сагсанд нэмэх". */
-test("editor is usable on a phone-sized viewport", async ({ page }) => {
-  await page.goto(`/editor/${process.env.E2E_PRODUCT_SLUG ?? "northbridge-classic-hoodie"}`);
+test("editor is usable on a phone-sized viewport", async ({ page, request }) => {
+  const slug = await orderableGarmentSlug(request);
+  test.skip(!slug, "No orderable product with a 3D setup (set E2E_PRODUCT_SLUG)");
+  await page.goto(`/editor/${slug}`);
   await expect(page.getByTestId("editor-canvas")).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(/Хувцсыг ачаалж байна/)).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("editor-price")).toContainText("₮");

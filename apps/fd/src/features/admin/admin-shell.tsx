@@ -9,6 +9,7 @@ import {
   FolderTree,
   Gauge,
   LayoutTemplate,
+  GalleryHorizontalEnd,
   Image as ImageIcon,
   LogOut,
   Package,
@@ -52,6 +53,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
       { href: routes.adminProducts(), label: "Products", icon: Package },
       { href: "/admin/inventory", label: "Inventory", icon: Warehouse },
       { href: routes.adminContent(), label: "Content", icon: LayoutTemplate },
+      { href: routes.adminDesigns(), label: "Designs", icon: GalleryHorizontalEnd },
     ],
   },
   {

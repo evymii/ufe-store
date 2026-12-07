@@ -64,6 +64,11 @@ export function presetsFromBounds(report: ModelValidationReport): CameraPresets 
   return { front: at(0, d), back: at(0, -d), left: at(-d, 0), right: at(d, 0) };
 }
 
+/** Who is acting: an admin request, or a maintenance script (no user). */
+type Actor = Pick<Request, "user" | "ip">;
+/** An uploaded GLB: a multer file, or one read from disk by a script. */
+type GlbFile = Pick<Express.Multer.File, "buffer" | "originalname">;
+
 const statusFrom = (report: ModelValidationReport): "VALID" | "INVALID" =>
   report.ok ? "VALID" : "INVALID";
 
@@ -86,7 +91,7 @@ const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
  * Optimises an uploaded GLB (model-optimizer.ts), archives the lossless master and stores the
  * web copy as the model's public asset. Validation runs on the web copy — what customers load.
  */
-async function ingest(req: Request, file: Express.Multer.File) {
+async function ingest(req: Actor, file: GlbFile) {
   detectFile("MODEL", file.buffer); // content check before the (slow) optimisation
   let optimized;
   try {
@@ -127,11 +132,13 @@ async function ingest(req: Request, file: Express.Multer.File) {
   };
 }
 
-export async function create(req: Request, file: Express.Multer.File, name: string) {
+/** `publicSource`: the apps/fd/public folder the file comes from (`pnpm models:sync`). */
+export async function create(req: Actor, file: GlbFile, name: string, publicSource?: string) {
   const { asset, validation: report, fields } = await ingest(req, file);
   const row = await prisma.productModel.create({
     data: {
       name,
+      publicSource,
       assetId: asset.id,
       ...fields,
       status: statusFrom(report),
@@ -143,6 +150,7 @@ export async function create(req: Request, file: Express.Multer.File, name: stri
   });
   await audit(req, "model.create", "ProductModel", row.id, {
     name,
+    publicSource,
     assetId: asset.id,
     masterKey: fields.masterKey,
     ok: report.ok,
@@ -151,7 +159,7 @@ export async function create(req: Request, file: Express.Multer.File, name: stri
 }
 
 /** Uploading a new file bumps the model version; the previous asset is retained. */
-export async function replaceFile(req: Request, id: string, file: Express.Multer.File) {
+export async function replaceFile(req: Actor, id: string, file: GlbFile) {
   const existing = await getOrThrow(id);
   const { asset, validation: report, fields } = await ingest(req, file);
   const row = await prisma.productModel.update({
@@ -208,7 +216,7 @@ export async function update(req: Request, id: string, input: ModelUpdateInput) 
   return toModelDto(row);
 }
 
-export async function remove(req: Request, id: string) {
+export async function remove(req: Actor, id: string) {
   const existing = await getOrThrow(id);
   if (existing._count.configs > 0)
     throw AppError.conflict("Model is assigned to products; unassign it before deleting");

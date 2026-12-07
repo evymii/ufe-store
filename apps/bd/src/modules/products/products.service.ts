@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import {
   STANDARD_SIZES,
+  modelIdOfGarment,
   type ProductConfiguration,
   type ProductDetailDto,
   type ProductFacetsDto,
@@ -12,6 +13,7 @@ import { prisma } from "../../config/prisma";
 import { AppError } from "../../utils/errors";
 import { assetUrl } from "../assets/asset.service";
 import { resolveAssetUrls } from "../customization/configuration.builder";
+import { modelConfiguration } from "../studio/studio.service";
 
 const publicWhere: Prisma.ProductWhereInput = {
   status: "PUBLISHED",
@@ -207,6 +209,12 @@ export async function getConfiguration(
   idOrSlug: string,
   version?: number,
 ): Promise<ProductConfiguration> {
+  const modelId = modelIdOfGarment(idOrSlug);
+  if (modelId) {
+    const config = await modelConfiguration(modelId);
+    if (version && version !== config.version) throw AppError.notFound("Published configuration");
+    return config;
+  }
   const product = await prisma.product.findFirst({
     where: { ...publicWhere, OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     select: { id: true },

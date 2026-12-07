@@ -1,10 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
+import { orderableGarmentSlug } from "./support/garments";
 
 /**
  * The design studio against the live published configuration. Data-agnostic: it uses whatever
  * logos, colours and spots the product publishes (the first of each), never their names.
  */
-const PRODUCT = process.env.E2E_PRODUCT_SLUG ?? "northbridge-classic-hoodie";
+let PRODUCT: string | null = null;
+
+// Ordering needs a product with a 3D setup; skip (with the reason) when the store has none.
+test.beforeAll(async ({ request }) => {
+  PRODUCT = await orderableGarmentSlug(request);
+});
+test.beforeEach(() => {
+  test.skip(!PRODUCT, "No orderable product with a 3D setup (set E2E_PRODUCT_SLUG)");
+});
 
 async function openEditor(page: Page) {
   await page.goto(`/editor/${PRODUCT}`);

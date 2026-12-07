@@ -1,10 +1,12 @@
 /**
  * Development seed. Idempotent: safe to run repeatedly.
  *
- * Creates the platform-managed library (admin account, categories, colours, logos, fonts, the
- * reference hoodie model) and one fully configured, published hoodie product so the storefront
- * and editor work immediately. Everything here is ordinary database data that admins can edit
- * through the dashboard.
+ * Creates the platform-managed library (admin account, categories, colours, fonts). The store's
+ * 3D models come from apps/fd/public via `pnpm models:sync` and its logos from the admin.
+ *
+ * `--demo` also adds the Northbridge demo catalogue (placeholder logos, the procedural "Classic
+ * Hoodie" model and one configured product) for an empty development database. Never run it
+ * against the store's database: `models:sync` would archive the model and the logos are fake.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -109,19 +111,34 @@ async function main() {
       },
     });
   }
+  const demo = process.argv.includes("--demo");
   const tints = ["White", "Gold", "Navy", "Crimson", "Black"];
-  const logos = [
-    await seedLogo("crest.svg", "University Crest", "Full-colour official crest.", false, []),
-    await seedLogo("monogram.svg", "NU Monogram", "Circular monogram, single colour.", true, tints),
-    await seedLogo(
-      "wordmark.svg",
-      "Northbridge Wordmark",
-      "Official wordmark, single colour.",
-      true,
-      tints,
-    ),
-    await seedLogo("badge.svg", "Est. 1891 Badge", "Heritage badge, single colour.", true, tints),
-  ];
+  const logos = !demo
+    ? []
+    : [
+        await seedLogo("crest.svg", "University Crest", "Full-colour official crest.", false, []),
+        await seedLogo(
+          "monogram.svg",
+          "NU Monogram",
+          "Circular monogram, single colour.",
+          true,
+          tints,
+        ),
+        await seedLogo(
+          "wordmark.svg",
+          "Northbridge Wordmark",
+          "Official wordmark, single colour.",
+          true,
+          tints,
+        ),
+        await seedLogo(
+          "badge.svg",
+          "Est. 1891 Badge",
+          "Heritage badge, single colour.",
+          true,
+          tints,
+        ),
+      ];
 
   async function seedFont(file: string, family: string, displayName: string, weight: number) {
     const existing = await prisma.font.findFirst({ where: { family, weight, deletedAt: null } });
@@ -154,6 +171,11 @@ async function main() {
     ),
     await seedFont("inter-latin-700-normal.woff2", "Inter", "Modern Sans", 700),
   ];
+
+  if (!demo) {
+    console.log(`Seed complete. Admin: ${env.ADMIN_USERNAME}  (add --demo for the demo catalogue)`);
+    return;
+  }
 
   let model = await prisma.productModel.findFirst({
     where: { name: "Classic Hoodie", deletedAt: null },

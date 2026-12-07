@@ -53,8 +53,8 @@ export function ModelsPage() {
       {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}
       {q.data?.length === 0 && (
         <EmptyState>
-          No models yet. Upload a garment GLB exported from Blender (Y-up, metres, named meshes such
-          as Body, LeftSleeve, Hood).
+          No models yet. Upload any product as a GLB — garment, bottle, bag… (Y-up, metres, one
+          named part per colour section, e.g. Body, Cap, Strap).
         </EmptyState>
       )}
       {!!q.data?.length && (

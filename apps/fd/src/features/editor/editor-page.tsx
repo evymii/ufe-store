@@ -11,6 +11,7 @@ import {
   CloudOff,
   Layers,
   Loader2,
+  Download,
   Minus,
   Move,
   MousePointerClick,
@@ -27,8 +28,10 @@ import {
 import {
   createEmptyDesign,
   formatMoney,
+  isModelGarment,
   type CameraView,
   type DesignDocument,
+  type DesignShareChoice,
   type ProductConfiguration,
 } from "@ums/shared";
 import { t } from "@/i18n";
@@ -38,9 +41,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { routes } from "@/lib/routes";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { designsApi, storeApi } from "@/lib/api/endpoints";
+import { designsApi, galleryApi, storeApi } from "@/lib/api/endpoints";
 import { ApiError } from "@/lib/api/client";
-import { useEditorStore, useViewStore } from "./state/editor-store";
+import { useEditorStore, useViewStore, type DesignMeta } from "./state/editor-store";
 import { clearDraft, readDraft, type LocalDraft } from "./state/persistence";
 import { useDesignPersistence } from "./state/use-design-persistence";
 import { useEditorShortcuts } from "./state/use-editor-shortcuts";
@@ -50,6 +53,14 @@ import { TextPanel } from "./panels/text-panel";
 import { LayersPanel } from "./panels/layers-panel";
 import { Inspector } from "./panels/inspector";
 import { OrderSheet } from "./order-sheet";
+import { SaveDialog } from "./save-dialog";
+import { captureViews, exportDesignGlb } from "./components/snapshot-capture";
+import {
+  buildDesignZip,
+  EXPORT_IMAGE_SIZE,
+  EXPORT_VIEWS,
+  exportBaseName,
+} from "./lib/design-export";
 import {
   studioTargetProps,
   useSignalStudioReady,
@@ -75,7 +86,9 @@ type Tool = "colors" | "logos" | "text" | "layers";
 interface Loaded {
   config: ProductConfiguration;
   doc?: DesignDocument;
-  design?: { id: string; name: string };
+  design?: DesignMeta;
+  /** Started from a gallery design: unsaved until the visitor saves it as their own. */
+  copy?: boolean;
 }
 
 function findRecovery(
@@ -97,14 +110,35 @@ function findRecovery(
   return null;
 }
 
-function useEditorData(productKey: string, designId: string | null) {
+function useEditorData(productKey: string, designId: string | null, fromId: string | null) {
   return useQuery<Loaded>({
-    queryKey: ["editor", productKey, designId],
+    queryKey: ["editor", productKey, designId, fromId],
     queryFn: async () => {
+      if (!designId && fromId) {
+        // A gallery design as the starting point: a new, unsaved copy on its configuration.
+        const from = await galleryApi.design(fromId);
+        const config = await storeApi.configuration(from.productId, from.configVersion);
+        const now = new Date().toISOString();
+        return {
+          config,
+          doc: { ...from.document, createdAt: now, updatedAt: now },
+          design: { id: null, name: E.top.copyName(from.name).slice(0, 80) },
+          copy: true,
+        };
+      }
       if (designId) {
         const design = await designsApi.get(designId);
         const config = await storeApi.configuration(design.productId, design.configVersion);
-        return { config, doc: design.document, design: { id: design.id, name: design.name } };
+        return {
+          config,
+          doc: design.document,
+          design: {
+            id: design.id,
+            name: design.name,
+            sharing: design.sharing,
+            inGallery: design.inGallery,
+          },
+        };
       }
       return { config: await storeApi.configuration(productKey) };
     },
@@ -118,25 +152,34 @@ function useEditorData(productKey: string, designId: string | null) {
 export function EditorPage({
   productKey,
   designId: designIdFromUrl,
+  fromDesignId = null,
   initialColorId: initialColorFromUrl = null,
 }: {
   productKey: string;
   designId: string | null;
+  /** A gallery design to start from (`?from=`), when no saved design is opened. */
+  fromDesignId?: string | null;
   /** Garment colour picked before entering (e.g. on the home page); applies to new designs only. */
   initialColorId?: string | null;
 }) {
   // The URL gains ?design= after the first save; that must not reload the open editor.
   const [designId] = useState(designIdFromUrl);
   const [initialColorId] = useState(initialColorFromUrl);
-  const query = useEditorData(productKey, designId);
+  const [fromId] = useState(fromDesignId);
+  const query = useEditorData(productKey, designId, fromId);
   const ready = useEditorStore((s) => s.config !== null && s.doc !== null);
   const [recoveryDismissed, setRecoveryDismissed] = useState(false);
   useSignalStudioReady(query.isError || (!!query.data && ready));
   // Checked per editor visit (not cached with the query) — e.g. after a sign-in round-trip.
   const foundRecovery = useMemo(
     () =>
-      query.data
-        ? findRecovery(productKey, query.data.config, query.data.doc, query.data.design?.id)
+      query.data && !query.data.copy
+        ? findRecovery(
+            productKey,
+            query.data.config,
+            query.data.doc,
+            query.data.design?.id ?? undefined,
+          )
         : null,
     [query.data, productKey],
   );
@@ -152,6 +195,8 @@ export function EditorPage({
         ? { ...createEmptyDesign(config), zoneColors: zoneColorsFor(config, initialColorId) }
         : undefined);
     useEditorStore.getState().init(config, startDoc, design);
+    // A copy is unsaved work: keep it in the device draft and offer to save it.
+    if (query.data.copy) useEditorStore.setState({ dirty: true });
     return () => useEditorStore.getState().reset();
   }, [query.data, initialColorId]);
 
@@ -305,11 +350,20 @@ function EditorWorkspace({
     </>
   );
   const orderSheet = <OrderSheet open={orderOpen} onOpenChange={setOrderOpen} />;
+  /** Explicit save from the dialog (or the sign-in redirect when signed out). */
+  const saveAs = async (sharing?: DesignShareChoice) => {
+    const ok = await save({ sharing });
+    if (ok && sharing)
+      toast(sharing === "PUBLIC" ? E.top.saveDialog.savedPublic : E.top.saveDialog.savedPrivate, {
+        id: "editor-save",
+      });
+    return ok;
+  };
 
   if (!isMd)
     return (
       <div className="flex h-dvh flex-col overflow-hidden bg-page text-fg">
-        <TopBar productKey={productKey} onSave={() => void save()} signedIn={signedIn} compact />
+        <TopBar productKey={productKey} onSave={saveAs} signedIn={signedIn} compact />
         {recovery && (
           <RecoveryBar recovery={recovery} onRecover={onRecover} onDiscard={onDiscardRecovery} />
         )}
@@ -353,7 +407,7 @@ function EditorWorkspace({
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-page text-fg">
-      <TopBar productKey={productKey} onSave={() => void save()} signedIn={signedIn} />
+      <TopBar productKey={productKey} onSave={saveAs} signedIn={signedIn} />
       {recovery && (
         <RecoveryBar recovery={recovery} onRecover={onRecover} onDiscard={onDiscardRecovery} />
       )}
@@ -404,14 +458,21 @@ function EditorWorkspace({
         <main {...studioTargetProps} className="relative min-w-0 flex-1 bg-canvas">
           <EditorViewport config={config} />
           <CanvasHint />
-          {selectedId && isLg && (
-            <div className="absolute top-6 right-6 max-h-[calc(100%-15rem)] w-90 overflow-y-auto rounded-2xl bg-surface p-5 shadow-lg">
-              <Inspector />
-            </div>
-          )}
           <ZoomControl />
           <CameraBar className="bottom-6" />
-          <SummaryCard onAdd={() => setOrderOpen(true)} />
+          {/* One right-hand column: the selected layer on top, the summary below; the
+              inspector scrolls within the space left, so the two never overlap. */}
+          <div className="pointer-events-none absolute inset-y-6 right-6 flex w-90 flex-col gap-4">
+            {selectedId && isLg && (
+              <div className="pointer-events-auto min-h-0 overflow-y-auto rounded-2xl bg-surface p-5 shadow-lg">
+                <Inspector />
+              </div>
+            )}
+            <SummaryCard
+              className="pointer-events-auto mt-auto shrink-0"
+              onAdd={() => setOrderOpen(true)}
+            />
+          </div>
         </main>
       </div>
       {orderSheet}
@@ -508,7 +569,7 @@ function TopBar({
   compact = false,
 }: {
   productKey: string;
-  onSave: () => void;
+  onSave: (sharing?: DesignShareChoice) => Promise<boolean>;
   signedIn: boolean;
   compact?: boolean;
 }) {
@@ -518,6 +579,7 @@ function TopBar({
   const canUndo = useEditorStore((s) => s.past.length > 0);
   const canRedo = useEditorStore((s) => s.future.length > 0);
   const { undo, redo, setDesign } = useEditorStore.getState();
+  const [saveOpen, setSaveOpen] = useState(false);
 
   const history = (
     <div className="flex items-center gap-1">
@@ -549,7 +611,9 @@ function TopBar({
       <Link
         className={buttonVariants({ size: "icon-sm", variant: "ghost" })}
         aria-label={E.top.back}
-        href={routes.product(config.productSlug)}
+        href={
+          isModelGarment(config.productId) ? routes.studio() : routes.product(config.productSlug)
+        }
       >
         <ArrowLeft />
       </Link>
@@ -573,22 +637,75 @@ function TopBar({
         <SaveStatus signedIn={signedIn} />
       </div>
       {compact ? (
-        <div className="ml-auto">{history}</div>
+        <div className="ml-auto flex items-center gap-1">
+          {history}
+          <ExportButton compact />
+        </div>
       ) : (
         <>
           <div className="absolute left-1/2 -translate-x-1/2">{history}</div>
+          <div className="ml-auto" />
+          <ExportButton />
           <Button
-            className="ml-auto"
             variant="outline"
-            onClick={onSave}
+            onClick={() => (signedIn ? setSaveOpen(true) : void onSave())}
             disabled={saving || !design.name.trim()}
             data-product={productKey}
           >
             {signedIn ? E.top.save : E.top.signInToSave}
           </Button>
+          <SaveDialog open={saveOpen} onOpenChange={setSaveOpen} onSave={onSave} />
         </>
       )}
     </header>
+  );
+}
+
+/** Downloads the design as one ZIP: the 3D product (GLB) and a PNG of each side. */
+function ExportButton({ compact = false }: { compact?: boolean }) {
+  const name = useEditorStore((s) => s.design.name);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      // No selection frame or placement ghost in the files; let the scene redraw first.
+      const { select, cancelInteraction } = useEditorStore.getState();
+      select(null);
+      cancelInteraction();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const views = captureViews(EXPORT_VIEWS, EXPORT_IMAGE_SIZE, "image/png");
+      const glb = await exportDesignGlb();
+      if (!glb) throw new Error("3D view not ready");
+      const zip = buildDesignZip(glb, views);
+      const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
+      const a = Object.assign(document.createElement("a"), {
+        href: url,
+        download: `${exportBaseName(name)}.zip`,
+      });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      toast(E.top.exported, { id: "editor-export" });
+    } catch {
+      toast.error(E.top.exportFailed, { id: "editor-export" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return compact ? (
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      aria-label={E.top.export}
+      title={E.top.exportHint}
+      disabled={busy}
+      onClick={() => void run()}
+    >
+      <Download />
+    </Button>
+  ) : (
+    <Button variant="ghost" title={E.top.exportHint} disabled={busy} onClick={() => void run()}>
+      <Download /> {busy ? E.top.exporting : E.top.export}
+    </Button>
   );
 }
 
@@ -682,12 +799,15 @@ function useSummary() {
   const config = useEditorStore((s) => s.config)!;
   const elements = useEditorStore((s) => s.doc?.elements ?? []);
   const name = useEditorStore((s) => s.design.name);
+  const orderable = !isModelGarment(config.productId);
   const product = useQuery({
     queryKey: ["product", config.productSlug],
     queryFn: () => storeApi.product(config.productSlug),
+    enabled: orderable,
   });
   const p = product.data;
   return {
+    orderable,
     productName: config.productName,
     name,
     counts: E.summary.counts(
@@ -699,11 +819,12 @@ function useSummary() {
   };
 }
 
-function SummaryCard({ onAdd }: { onAdd: () => void }) {
+function SummaryCard({ onAdd, className }: { onAdd: () => void; className?: string }) {
   const s = useSummary();
   return (
     <section
-      className="absolute right-6 bottom-6 w-85 space-y-4 rounded-2xl bg-surface p-5 shadow-lg"
+      className={cn("space-y-4 rounded-2xl bg-surface p-5 shadow-lg", className)}
+      data-testid="editor-summary"
       aria-label={s.productName}
     >
       <div className="space-y-1">
@@ -711,14 +832,21 @@ function SummaryCard({ onAdd }: { onAdd: () => void }) {
         <h2 className="type-display-s truncate">{s.name || s.productName}</h2>
         <p className="type-body-s text-fg-secondary">{s.counts}</p>
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <div className="type-heading-m tabular-nums" data-testid="editor-price">
-          {s.price ?? <Skeleton className="h-7 w-24" />}
+      {s.orderable ? (
+        <div className="flex items-center justify-between gap-3">
+          <div className="type-heading-m tabular-nums" data-testid="editor-price">
+            {s.price ?? <Skeleton className="h-7 w-24" />}
+          </div>
+          <Button size="lg" onClick={onAdd}>
+            {E.summary.addToCart}
+          </Button>
         </div>
-        <Button size="lg" onClick={onAdd}>
-          {E.summary.addToCart}
-        </Button>
-      </div>
+      ) : (
+        <div className="space-y-1 rounded-lg bg-brand-tint p-3">
+          <p className="type-label-m text-fg-brand">{E.summary.designOnly}</p>
+          <p className="type-body-s text-fg-secondary">{E.summary.designOnlyNote}</p>
+        </div>
+      )}
     </section>
   );
 }
@@ -729,13 +857,19 @@ function SummaryBar({ onAdd }: { onAdd: () => void }) {
     <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-4 py-3">
       <div className="min-w-0">
         <p className="type-body-s truncate text-fg-secondary">{s.productName}</p>
-        <p className="type-heading-m tabular-nums" data-testid="editor-price">
-          {s.price ?? "—"}
-        </p>
+        {s.orderable ? (
+          <p className="type-heading-m tabular-nums" data-testid="editor-price">
+            {s.price ?? "—"}
+          </p>
+        ) : (
+          <p className="type-label-m text-fg-brand">{E.summary.designOnly}</p>
+        )}
       </div>
-      <Button size="lg" onClick={onAdd}>
-        {E.summary.addToCart}
-      </Button>
+      {s.orderable && (
+        <Button size="lg" onClick={onAdd}>
+          {E.summary.addToCart}
+        </Button>
+      )}
     </div>
   );
 }

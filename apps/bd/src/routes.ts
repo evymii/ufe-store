@@ -8,6 +8,7 @@ import * as designs from "./modules/designs/designs.controller";
 import * as orders from "./modules/orders/orders.controller";
 import * as settings from "./modules/settings/settings.controller";
 import * as content from "./modules/content/content.controller";
+import * as studio from "./modules/studio/studio.controller";
 import { authLimiter, checkoutLimiter } from "./middleware/rate-limit";
 import { prisma } from "./config/prisma";
 
@@ -27,6 +28,8 @@ apiRouter.get("/products/facets", products.facets);
 apiRouter.get("/products/:slug", products.getBySlug);
 apiRouter.get("/products/:id/configuration", products.getConfiguration);
 
+apiRouter.get("/gallery/designs", designs.gallery);
+apiRouter.get("/gallery/designs/:id", designs.galleryDesign);
 apiRouter.get("/designs", requireAuth, designs.list);
 apiRouter.post("/designs", requireAuth, designs.create);
 apiRouter.get("/designs/:id", requireAuth, designs.get);
@@ -42,5 +45,6 @@ apiRouter.get("/orders/:number", authLimiter, orders.lookup);
 apiRouter.get("/store/settings", settings.get);
 // Editable Home section content (Admin › Content), defaults included.
 apiRouter.get("/content/home", content.home);
+apiRouter.get("/studio/garments", studio.garments);
 
 apiRouter.use("/admin", adminRouter);

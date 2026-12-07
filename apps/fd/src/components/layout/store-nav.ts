@@ -13,7 +13,8 @@ export interface NavLink {
 const MAX_CATEGORY_LINKS = 4;
 
 /**
- * Shop links for the header and footer: "Shop all" + published categories (admin-managed).
+ * Shop links for the header and footer: "Shop all", published categories (admin-managed) and
+ * the design gallery.
  * Built on the server per request and passed down as props, so the server HTML and the first
  * client render are identical (no hydration mismatch) and the links are crawlable.
  * `cache` dedupes the API call between header and footer within one request.
@@ -33,5 +34,6 @@ export const getStoreNav = cache(async (): Promise<NavLink[]> => {
       href: routes.shop({ category: c.slug }),
       label: c.name,
     })),
+    { key: "gallery", href: routes.gallery(), label: t.nav.gallery },
   ];
 });

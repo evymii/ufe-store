@@ -325,7 +325,12 @@ export function ScrollStory({
   );
 
   return (
-    <section id="story" ref={root} aria-label={content.eyebrow || t.home.story.label} className="bg-surface">
+    <section
+      id="story"
+      ref={root}
+      aria-label={content.eyebrow || t.home.story.label}
+      className="bg-surface"
+    >
       {reduced ? (
         <div className="mx-auto flex max-w-screen-2xl flex-col gap-10 px-4 py-16 lg:flex-row lg:items-start lg:gap-20 lg:p-20">
           <ol className="flex flex-col gap-12 lg:w-120 lg:shrink-0">

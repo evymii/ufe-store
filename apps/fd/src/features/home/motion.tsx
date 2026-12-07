@@ -64,7 +64,10 @@ export function ScrollMotion({ children }: { children: ReactNode }) {
       ]);
       if (cancelled) return;
       gsap.registerPlugin(ScrollTrigger);
-      const lenis = new Lenis({ lerp: 0.12, anchors: { offset: -72 } });
+      // Measure <body>, not <html>: the root is fixed at the viewport height (`h-full`), so Lenis
+      // would never see the page grow (pinned scenes, loaded sections) and wheel scrolling would
+      // stop at the height it had when it started.
+      const lenis = new Lenis({ lerp: 0.12, anchors: { offset: -72 }, content: document.body });
       lenis.on("scroll", ScrollTrigger.update);
       const tick = (time: number) => lenis.raf(time * 1000);
       gsap.ticker.add(tick);

@@ -6,6 +6,7 @@ import {
   type ConfiguredRegion,
   type DesignDocument,
   type DesignElement,
+  type DesignSharing,
   type ElementType,
   type LogoElement,
   type ProductConfiguration,
@@ -92,7 +93,7 @@ interface EditorState {
   selectedId: string | null;
   interaction: Interaction;
   cameraRequest: { view: CameraView; nonce: number } | null;
-  design: { id: string | null; name: string };
+  design: DesignMeta;
   dirty: boolean;
   save: SaveState;
   notice: EditorNotice | null;
@@ -120,16 +121,27 @@ interface EditorState {
   removeElement(id: string): void;
   duplicateElement(id: string): void;
   moveLayer(id: string, direction: "up" | "down" | "top" | "bottom"): void;
+  /** Sets the stack from a list of element ids, top first (layers panel drag); one undo step. */
+  setLayerOrder(idsTopFirst: string[]): void;
   select(id: string | null): void;
 
   undo(): void;
   redo(): void;
 
   requestView(view: CameraView): void;
-  setDesign(design: { id: string | null; name: string }): void;
+  setDesign(design: DesignMeta): void;
   setSave(save: SaveState): void;
   markClean(): void;
   notify(message: string, tone?: EditorNotice["tone"]): void;
+}
+
+/** The saved design being edited: id once saved, and who can see it. */
+export interface DesignMeta {
+  id: string | null;
+  name: string;
+  sharing?: DesignSharing;
+  /** An approved version is in the public gallery. */
+  inGallery?: boolean;
 }
 
 let noticeId = 0;
@@ -428,6 +440,17 @@ export const useEditorStore = create<EditorState>()((set, get) => {
           out.splice(target, 0, el!);
           return out;
         }),
+      );
+    },
+
+    setLayerOrder(idsTopFirst) {
+      const els = get().doc?.elements ?? [];
+      const rank = new Map([...idsTopFirst].reverse().map((id, i) => [id, i]));
+      // Ignore stale lists (an element added or removed mid-drag) and no-op drops.
+      if (els.length !== rank.size || els.some((e) => !rank.has(e.id))) return;
+      if (els.every((e, i) => rank.get(e.id) === i)) return;
+      commit((d) =>
+        mapElements(d, (list) => [...list].sort((a, b) => rank.get(a.id)! - rank.get(b.id)!)),
       );
     },
 

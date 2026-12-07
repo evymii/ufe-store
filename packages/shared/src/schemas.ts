@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ELEMENT_TYPES, ORDER_STATUSES, PUBLISH_STATUSES } from "./enums";
+import { DESIGN_SHARE_CHOICES, ELEMENT_TYPES, ORDER_STATUSES, PUBLISH_STATUSES } from "./enums";
 import { DEFAULT_CURRENCY } from "./money";
 import {
   anchorSchema,
@@ -350,11 +350,27 @@ export type ProductListQuery = z.infer<typeof productListQuerySchema>;
  * Designs
  * --------------------------------------------------------------------------------------------*/
 
-export const designSaveSchema = z.object({
-  name: z.string().trim().min(1).max(80),
-  // Validated with designDocumentSchema + validateDesignAgainstConfig on the server.
-  document: z.unknown(),
-});
+/** Largest gallery preview accepted with a save (a JPEG data URL). */
+export const DESIGN_PREVIEW_MAX_CHARS = 400_000;
+
+export const designSaveSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80),
+    // Validated with designDocumentSchema + validateDesignAgainstConfig on the server.
+    document: z.unknown(),
+    /** Sent only by an explicit save; autosaves leave sharing as it is. */
+    sharing: z.enum(DESIGN_SHARE_CHOICES).optional(),
+    /** Front view for the gallery (JPEG data URL); required when sharing is PUBLIC. */
+    preview: z
+      .string()
+      .max(DESIGN_PREVIEW_MAX_CHARS)
+      .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/)
+      .optional(),
+  })
+  .refine((v) => v.sharing !== "PUBLIC" || !!v.preview, {
+    path: ["preview"],
+    message: "A preview image is required to share a design",
+  });
 export type DesignSaveInput = z.infer<typeof designSaveSchema>;
 
 /* ----------------------------------------------------------------------------------------------

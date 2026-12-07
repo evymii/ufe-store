@@ -13,6 +13,12 @@ const DEPT = `Report club ${RUN}`;
 const ids = {} as { product: string; m: string; red: string };
 
 beforeAll(async () => {
+  // The department ranking keeps the top 15 of the period, and every run books the same total.
+  // Move earlier runs' report orders out of the 7-day window so this run's department ranks.
+  await prisma.order.updateMany({
+    where: { department: { startsWith: "Report club " }, NOT: { department: DEPT } },
+    data: { createdAt: new Date("2000-01-01T00:00:00Z") },
+  });
   const category = await prisma.category.create({
     data: { name: `Reports ${RUN}`, slug: `reports-${RUN}`, status: "PUBLISHED" },
   });

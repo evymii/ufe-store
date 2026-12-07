@@ -10,6 +10,7 @@ import * as models from "../models/models.controller";
 import * as products from "../products/products.admin.controller";
 import * as customization from "../customization/customization.controller";
 import * as orders from "../orders/orders.controller";
+import * as designs from "../designs/designs.controller";
 import * as settings from "../settings/settings.controller";
 import * as content from "../content/content.controller";
 import * as reports from "../reports/reports.controller";
@@ -53,6 +54,11 @@ adminRouter.post("/logos", singleUpload("LOGO"), logos.create);
 adminRouter.put("/logos/:id/file", singleUpload("LOGO"), logos.replaceFile);
 adminRouter.patch("/logos/:id", logos.update);
 adminRouter.delete("/logos/:id", logos.remove);
+
+// Design sharing: staff approve share requests before the public gallery shows them.
+adminRouter.get("/designs", designs.reviewList);
+adminRouter.post("/designs/:id/approve", designs.approve);
+adminRouter.post("/designs/:id/reject", designs.reject);
 
 adminRouter.get("/fonts", fonts.list);
 adminRouter.post("/fonts", singleUpload("FONT"), fonts.create);

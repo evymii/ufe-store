@@ -39,6 +39,14 @@ enum ModelStatus {
   ARCHIVED
 }
 
+/// Who can see a saved design. PUBLIC designs are approved by staff before the gallery shows them.
+enum DesignSharing {
+  PRIVATE
+  PENDING
+  PUBLIC
+  REJECTED
+}
+
 enum AssetKind {
   MODEL
   LOGO
@@ -124,10 +132,11 @@ model Asset {
   createdBy    User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime  @default(now())
 
-  logos         Logo[]
-  fonts         Font[]
-  models        ProductModel[]
-  productImages ProductImage[]
+  logos          Logo[]
+  fonts          Font[]
+  models         ProductModel[]
+  productImages  ProductImage[]
+  designPreviews DesignVersion[]
 
   @@index([kind])
   @@index([checksum])
@@ -245,11 +254,15 @@ model ProductModel {
   validation    Json?
   cameraPresets Json
   notes         String?
+  /// The apps/fd/public folder this model is published from (`pnpm models:sync`), e.g. "hoodie";
+  /// null for a model uploaded in the admin.
+  publicSource  String?     @unique
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   deletedAt     DateTime?
 
   configs CustomizationConfig[]
+  designs Design[]
 }
 
 /// Draft customisation settings (1:1 with product). Published via ConfigurationRelease.
@@ -436,31 +449,46 @@ model LogoColor {
 // Designs
 // ------------------------------------------------------------------------------------------------
 
+/// A saved design on one garment: a product with a 3D setup, or a 3D model without a product
+/// (exactly one of `productId` / `modelId`, enforced by a check constraint).
 model Design {
-  id        String          @id @default(cuid())
-  userId    String
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
-  name      String
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-  deletedAt DateTime?
-  versions  DesignVersion[]
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       Product?        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  modelId       String?
+  model         ProductModel?   @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  name          String
+  /// PRIVATE: owner only. PENDING: the owner asked to share `sharedVersion`; staff review it.
+  sharing       DesignSharing   @default(PRIVATE)
+  sharedVersion Int?
+  /// The approved version the public gallery shows (null: not in the gallery).
+  publicVersion Int?
+  reviewedAt    DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?
+  versions      DesignVersion[]
 
   @@index([userId, updatedAt])
+  @@index([sharing])
+  @@index([publicVersion])
 }
 
 /// Immutable design document revision.
 model DesignVersion {
-  id            String   @id @default(cuid())
-  designId      String
-  design        Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
-  version       Int
-  schemaVersion Int
-  configVersion Int
-  document      Json
-  createdAt     DateTime @default(now())
+  id             String   @id @default(cuid())
+  designId       String
+  design         Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  version        Int
+  schemaVersion  Int
+  configVersion  Int
+  document       Json
+  /// Front view (JPEG), stored when the owner asks to share this version.
+  previewAssetId String?
+  preview        Asset?   @relation(fields: [previewAssetId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
 
   cartItems  CartItem[]
   orderItems OrderItem[]

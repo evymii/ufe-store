@@ -86,8 +86,28 @@ async function downscaleOthers(doc: Document, quality: number) {
   }
 }
 
+/**
+ * Drops `extras` (authoring-tool metadata the viewer never reads; some exporters write
+ * megabytes of it per mesh) from the web copy. The master keeps them.
+ */
+function stripExtras(doc: Document) {
+  const root = doc.getRoot();
+  const props = [
+    root,
+    ...root.listScenes(),
+    ...root.listNodes(),
+    ...root.listMeshes(),
+    ...root.listMeshes().flatMap((m) => m.listPrimitives()),
+    ...root.listMaterials(),
+    ...root.listTextures(),
+    ...root.listAccessors(),
+  ];
+  for (const p of props) p.setExtras({});
+}
+
 async function encodeWeb(clean: Document, level: (typeof WEB_LEVELS)[number]) {
   const doc = cloneDocument(clean);
+  stripExtras(doc);
   const resize: [number, number] = [MAX_TEXTURE, MAX_TEXTURE];
   await doc.transform(
     textureCompress({

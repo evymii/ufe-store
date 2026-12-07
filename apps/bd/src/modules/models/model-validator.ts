@@ -2,7 +2,7 @@ import { NodeIO, getBounds, type Document } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3dgltf";
-import { REQUIRED_MESHES, type ModelMeshReport, type ModelValidationReport } from "@ums/shared";
+import { type ModelMeshReport, type ModelValidationReport } from "@ums/shared";
 
 let ioPromise: Promise<NodeIO> | null = null;
 /**
@@ -33,8 +33,10 @@ export const MODEL_LIMITS = {
 };
 
 /**
- * Structural validation of a garment GLB before it can be assigned to a published product.
- * Errors block use; warnings are shown to the admin.
+ * Structural validation of a product GLB (any product: garments, bottles, bags…). Only a file
+ * the 3D view cannot show at all is an error (unreadable, no scene, no meshes); everything else
+ * is a warning for the admin. There are no required part names: colour zones and print areas
+ * come from whatever parts the model has.
  */
 export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelValidationReport> {
   const errors: string[] = [];
@@ -68,10 +70,11 @@ export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelVal
     const rawName = node.getName() || mesh.getName();
     const name = sanitizeNodeName(rawName);
     if (!rawName)
-      errors.push("A mesh node has no name — every mesh must be named (e.g. Body, LeftSleeve)");
+      warnings.push("A part has no name; name every part (e.g. Body, Cap) to colour it separately");
     if (rawName && name !== rawName)
       warnings.push(`Mesh “${rawName}” will be renamed to “${name}” by the 3D loader`);
-    if (seen.has(name)) errors.push(`Duplicate mesh name “${name}”`);
+    if (rawName && seen.has(name))
+      warnings.push(`Two parts are named “${name}”; they get one colour and one print area`);
     seen.add(name);
 
     const prims = mesh.listPrimitives();
@@ -93,16 +96,13 @@ export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelVal
       if (!prim.getAttribute("TEXCOORD_0")) hasUVs = false;
       material ??= prim.getMaterial()?.getName() || null;
     }
-    if (!hasNormals) errors.push(`Mesh “${name}” has no vertex normals`);
-    if (!hasUVs) errors.push(`Mesh “${name}” has no UV coordinates (TEXCOORD_0)`);
+    if (!hasNormals) warnings.push(`Mesh “${name}” has no vertex normals; it will look faceted`);
+    if (!hasUVs)
+      warnings.push(`Mesh “${name}” has no UV coordinates (TEXCOORD_0); logos cannot go on it`);
     meshes.push({ name, triangles, vertices, hasNormals, hasUVs, material });
   }
 
   if (meshes.length === 0) errors.push("The file contains no meshes");
-  for (const alternatives of REQUIRED_MESHES) {
-    if (meshes.length && !alternatives.some((name) => seen.has(name)))
-      errors.push(`Required mesh “${alternatives.join("” or “")}” is missing`);
-  }
 
   const totalTriangles = meshes.reduce((s, m) => s + m.triangles, 0);
   if (totalTriangles > MODEL_LIMITS.maxTriangles)
@@ -120,7 +120,7 @@ export async function validateGlb(buffer: Buffer | Uint8Array): Promise<ModelVal
     const height = b.max[1] - b.min[1];
     if (height < MODEL_LIMITS.minHeight || height > MODEL_LIMITS.maxHeight)
       warnings.push(
-        `Model is ${height.toFixed(2)} m tall; garments should be modelled at real-world scale in metres (Y-up)`,
+        `Model is ${height.toFixed(2)} m tall; check it is modelled at real-world scale in metres (Y-up)`,
       );
     const cx = (b.min[0] + b.max[0]) / 2;
     if (Math.abs(cx) > 0.05) warnings.push("Model is not centred on the X axis");

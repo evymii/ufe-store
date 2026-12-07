@@ -73,6 +73,24 @@ describe("optimizeGlb", () => {
     });
   });
 
+  it("drops authoring extras from the web copy and keeps them in the master", async () => {
+    const io = await getGltfIO();
+    const doc = await io.readBinary(await texturedGarmentGlb());
+    const node = doc.getRoot().listNodes()[0]!;
+    node.setExtras({ inspector: "x".repeat(50_000) });
+    node.getMesh()?.setExtras({ inspector: "y" });
+    const input = await io.writeBinary(doc);
+
+    const { master, web } = await optimizeGlb(input);
+    const extras = async (glb: Uint8Array) => {
+      const n = (await io.readBinary(glb)).getRoot().listNodes()[0]!;
+      return [n.getExtras(), n.getMesh()?.getExtras()];
+    };
+    expect(await extras(web)).toEqual([{}, {}]);
+    expect(await extras(master)).toEqual([{ inspector: "x".repeat(50_000) }, { inspector: "y" }]);
+    expect(web.byteLength).toBeLessThan(master.byteLength);
+  });
+
   it("never changes geometry: mesh names and every vertex attribute survive", async () => {
     // The seed hoodie has untextured meshes (aglets) whose UVs still place prints.
     const input = new Uint8Array(seedAsset("hoodie.glb"));

@@ -1,4 +1,4 @@
-import type { ModelStatus, OrderStatus, PublishStatus, Role } from "./enums";
+import type { DesignSharing, ModelStatus, OrderStatus, PublishStatus, Role } from "./enums";
 import type {
   CameraPresets,
   ConfiguredAnchor,
@@ -297,16 +297,10 @@ export interface ProductReadinessDto {
   warnings: string[];
 }
 
-export interface DesignDto {
-  id: string;
-  name: string;
-  productId: string;
-  product: { name: string; slug: string };
-  version: number;
+export interface DesignDto extends DesignSummaryDto {
   configVersion: number;
   document: DesignDocument;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface DesignSummaryDto {
@@ -315,7 +309,45 @@ export interface DesignSummaryDto {
   productId: string;
   product: { name: string; slug: string };
   version: number;
+  /** Who can see it; PENDING while staff review a share request. */
+  sharing: DesignSharing;
+  /** True while an approved version is in the public gallery (even during a new review). */
+  inGallery: boolean;
   updatedAt: string;
+}
+
+/** A design in the public gallery: its approved version. */
+export interface PublicDesignDto {
+  id: string;
+  name: string;
+  product: { name: string; slug: string };
+  previewUrl: string | null;
+  /** Owner's first name only. */
+  author: string | null;
+  approvedAt: string;
+}
+
+/** An approved design opened as a starting point (its approved version's document). */
+export interface PublicDesignDetailDto extends PublicDesignDto {
+  productId: string;
+  configVersion: number;
+  document: DesignDocument;
+}
+
+/** A share request in Admin › Designs. */
+export interface AdminDesignReviewDto {
+  id: string;
+  name: string;
+  product: { name: string; slug: string };
+  owner: { name: string | null; email: string };
+  sharing: DesignSharing;
+  /** The version under review (or the public one), its preview and the text it shows. */
+  version: number;
+  previewUrl: string | null;
+  texts: string[];
+  logos: string[];
+  requestedAt: string;
+  reviewedAt: string | null;
 }
 
 export interface AuditLogDto {

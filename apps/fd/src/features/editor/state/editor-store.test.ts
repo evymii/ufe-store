@@ -197,6 +197,14 @@ describe("editor store", () => {
     const b = s().selectedId!;
     s().moveLayer(b, "bottom");
     expect(s().doc!.elements.map((e) => e.id)).toEqual([b, a]);
+    // Drag in the layers panel: top first → bottom-first stack, one undo step.
+    s().setLayerOrder([b, a]);
+    expect(s().doc!.elements.map((e) => e.id)).toEqual([a, b]);
+    s().setLayerOrder([b]); // stale list: ignored
+    expect(s().doc!.elements.map((e) => e.id)).toEqual([a, b]);
+    s().undo();
+    expect(s().doc!.elements.map((e) => e.id)).toEqual([b, a]);
+    s().redo();
     s().duplicateElement(a); // front region full (2) → refused
     expect(s().doc!.elements).toHaveLength(2);
     s().updateElement(a, { locked: true });

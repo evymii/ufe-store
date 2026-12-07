@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { validateDesignAgainstConfig } from "@ums/shared";
-import { designsApi } from "@/lib/api/endpoints";
+import { validateDesignAgainstConfig, type DesignShareChoice } from "@ums/shared";
+import { designsApi, type DesignShareRequest } from "@/lib/api/endpoints";
+import { captureViews } from "../components/snapshot-capture";
 import { ApiError } from "@/lib/api/client";
 import { useSession } from "@/hooks/use-session";
 import { useEditorStore } from "./editor-store";
@@ -13,6 +14,8 @@ import { t } from "@/i18n";
 import { routes } from "@/lib/routes";
 
 const LOCAL_DEBOUNCE_MS = 600;
+/** Gallery preview: the front view, square JPEG. */
+const PREVIEW_SIZE = 640;
 const SERVER_AUTOSAVE_MS = 5000;
 
 export function useDesignPersistence(productKey: string) {
@@ -35,7 +38,11 @@ export function useDesignPersistence(productKey: string) {
   }, [doc, dirty, productKey]);
 
   const save = useCallback(
-    async (opts: { silent?: boolean } = {}) => {
+    /**
+     * `sharing`: the choice from the save dialog (explicit saves only; autosaves leave it).
+     * Sharing publicly sends the front view as the gallery preview.
+     */
+    async (opts: { silent?: boolean; sharing?: DesignShareChoice } = {}) => {
       const state = useEditorStore.getState();
       const { doc: current, config, design } = state;
       if (!current || !config || saving.current) return false;
@@ -51,12 +58,23 @@ export function useDesignPersistence(productKey: string) {
       saving.current = true;
       state.setSave({ status: "saving" });
       try {
+        const share: DesignShareRequest = opts.sharing ? { sharing: opts.sharing } : {};
+        if (opts.sharing === "PUBLIC") {
+          state.select(null); // no selection frame in the preview
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          share.preview = captureViews(["front"], PREVIEW_SIZE).front;
+        }
         const saved = design.id
-          ? await designsApi.update(design.id, design.name, current)
-          : await designsApi.create(design.name, current);
+          ? await designsApi.update(design.id, design.name, current, share)
+          : await designsApi.create(design.name, current, share);
         // Only mark clean if nothing changed while the request was in flight.
         if (useEditorStore.getState().doc === current) state.markClean();
-        state.setDesign({ id: saved.id, name: saved.name });
+        state.setDesign({
+          id: saved.id,
+          name: saved.name,
+          sharing: saved.sharing,
+          inGallery: saved.inGallery,
+        });
         state.setSave({ status: "saved", at: saved.updatedAt });
         writeDraft(productKey, {
           doc: current,

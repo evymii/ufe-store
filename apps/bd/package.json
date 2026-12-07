@@ -16,6 +16,7 @@
     "db:reset": "prisma migrate reset --force",
     "generate:hoodie": "tsx scripts/generate-hoodie.ts",
     "prepare:model": "tsx scripts/prepare-model.ts",
+    "models:sync": "tsx --env-file-if-exists=.env scripts/models-sync.ts",
     "storage:push": "tsx --env-file-if-exists=.env scripts/storage-push.ts",
     "storage:gc": "tsx --env-file-if-exists=.env scripts/storage-gc.ts"
   },

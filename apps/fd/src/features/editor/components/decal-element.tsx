@@ -106,6 +106,8 @@ export const DecalElement = memo(function DecalElement({
         polygonOffsetFactor={-4 - renderOrder}
         map={texture.texture}
         userData={{ elementId: ghost ? undefined : element.id }}
+        // Exported GLBs keep this as the part name (e.g. "logo-el_…").
+        name={ghost ? undefined : `${element.type}-${element.id}`}
         {...(ghost ? { raycast: noRaycast } : {})}
       >
         <meshStandardMaterial

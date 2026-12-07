@@ -261,9 +261,7 @@ export function Collections({ content }: { content: CollectionsContent }) {
               <span className="lg:hidden">{content.titleShort}</span>
               <span className="hidden lg:inline">{content.title}</span>
             </h2>
-            <p className="type-body-l hidden text-fg-secondary lg:block">
-              {content.body}
-            </p>
+            <p className="type-body-l hidden text-fg-secondary lg:block">{content.body}</p>
             <ol
               aria-label={t.home.collections.index}
               className="flex flex-wrap gap-x-4 gap-y-2.5 lg:flex-col"

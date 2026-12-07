@@ -23,7 +23,8 @@ cp apps/bd/.env.example apps/bd/.env   # set DATABASE_URL, JWT_SECRET (openssl r
 cp apps/fd/.env.example apps/fd/.env.local
 
 pnpm db:migrate        # apply Prisma migrations
-pnpm db:seed           # admin account, library (colours, logos, fonts), hoodie model, published hoodie product
+pnpm db:seed           # admin account, categories, colours, fonts (`-- --demo`: demo catalogue, empty DBs only)
+pnpm --filter @ums/backend models:sync   # publish the 3D models in apps/fd/public/<garment>/ (raw files, git-ignored)
 ```
 
 ## Run

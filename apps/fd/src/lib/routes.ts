@@ -13,18 +13,21 @@ export const routes = {
   },
   product: (slug: string) => `/products/${encodeURIComponent(slug)}`,
   /**
-   * Opens the design studio: `design` reopens a saved design, `color` pre-selects a garment
-   * colour for a fresh one.
+   * Opens the design studio: `design` reopens a saved design, `from` starts a new one from a
+   * gallery design, `color` pre-selects a garment colour for a fresh one.
    */
-  editor: (slug: string, opts: { color?: string; design?: string } = {}) => {
+  editor: (slug: string, opts: { color?: string; design?: string; from?: string } = {}) => {
     const sp = new URLSearchParams();
     if (opts.design) sp.set("design", opts.design);
+    if (opts.from) sp.set("from", opts.from);
     if (opts.color) sp.set("color", opts.color);
     const qs = sp.toString();
     return `/editor/${encodeURIComponent(slug)}${qs ? `?${qs}` : ""}`;
   },
   /** Home sections that act as destinations (nav "Загвар бүтээх", order check). */
   studio: () => "/#studio",
+  /** Загварын галерей: designs customers shared and staff approved. */
+  gallery: () => "/designs",
   trackOrder: () => "/#track-order",
   cart: () => "/cart",
   checkout: () => "/checkout",
@@ -45,4 +48,6 @@ export const routes = {
   adminContent: (section?: string) =>
     section ? `/admin/content/${encodeURIComponent(section)}` : "/admin/content",
   adminReports: () => "/admin/reports",
+  /** Admin › Designs: share requests to approve. */
+  adminDesigns: () => "/admin/designs",
 } as const;

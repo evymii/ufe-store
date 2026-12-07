@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
-import { formatMoney, type HomeSectionDto, type ProductSummaryDto } from "@ums/shared";
+import { formatMoney, type HomeSectionDto, type StudioGarmentDto } from "@ums/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { ChipGroup } from "@/components/ui/chip-group";
 import { Swatches } from "@/components/ui/swatch";
@@ -18,27 +18,27 @@ import {
 } from "@/features/products/garment-colors";
 import { StudioLink, studioGarmentProps } from "@/features/studio-transition/studio-transition";
 import { LazyGarment } from "./lazy-garment";
-import { cn } from "@/lib/utils";
 import { useReveal } from "./motion";
 
 /**
- * Figma "Your turn · interactive 3D picker": pick a garment and its body colour from the
- * published configuration, see it live in 3D, then carry both into the editor.
+ * Figma "Your turn · interactive 3D picker": pick one of the studio's garments (every published
+ * 3D model, with or without a product) and its body colour, see it live in 3D, then carry both
+ * into the editor.
  */
 export function YourTurn({
   content,
-  products,
+  garments,
   loading,
 }: {
   content: HomeSectionDto<"yourTurn">;
-  products: ProductSummaryDto[];
+  garments: StudioGarmentDto[];
   loading: boolean;
 }) {
   const root = useRef<HTMLElement>(null);
   useReveal(root);
   const [slug, setSlug] = useState<string | null>(null);
   const [colorBySlug, setColorBySlug] = useState<Record<string, string>>({});
-  const active = products.find((p) => p.slug === slug) ?? products[0] ?? null;
+  const active = garments.find((g) => g.slug === slug) ?? garments[0] ?? null;
 
   const config = useQuery({
     queryKey: ["configuration", active?.slug],
@@ -65,7 +65,7 @@ export function YourTurn({
       ) : (
         <ChipGroup
           label={t.home.yourTurn.garment}
-          options={products.map((p) => ({ value: p.slug, label: p.name }))}
+          options={garments.map((g) => ({ value: g.slug, label: g.name }))}
           value={active?.slug ?? null}
           onChange={setSlug}
         />
@@ -89,11 +89,15 @@ export function YourTurn({
         <div className="flex items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
             <p className="type-heading-s truncate text-fg">{active.name}</p>
-            <p className="type-body-s text-fg-secondary">{active.category.name}</p>
+            <p className="type-body-s text-fg-secondary">
+              {active.product ? t.home.yourTurn.orderable : t.home.yourTurn.designOnly}
+            </p>
           </div>
-          <p className="type-heading-m shrink-0 text-fg tabular-nums">
-            {formatMoney(active.basePrice, active.currency)}
-          </p>
+          {active.product && (
+            <p className="type-heading-m shrink-0 text-fg tabular-nums">
+              {formatMoney(active.product.basePrice, active.product.currency)}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -101,12 +105,7 @@ export function YourTurn({
 
   return (
     <section id="studio" ref={root} className="scroll-mt-18 bg-canvas">
-      <div
-        className={cn(
-          "mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-12 lg:grid lg:min-h-180 lg:grid-cols-[--spacing(85)_1fr_--spacing(85)] lg:gap-x-10 lg:gap-y-2 lg:px-20 lg:py-8",
-          content.eyebrow ? "lg:grid-rows-[auto_auto_1fr]" : "lg:grid-rows-[auto_1fr]",
-        )}
-      >
+      <div className="mx-auto flex max-w-screen-2xl flex-col gap-6 px-4 py-12 lg:grid lg:min-h-180 lg:grid-rows-[auto_auto_1fr] lg:grid-cols-[--spacing(85)_1fr_--spacing(85)] lg:gap-x-10 lg:gap-y-2 lg:px-20 lg:py-8">
         {content.eyebrow && (
           <p className="type-label-s text-fg-secondary lg:col-span-3">{content.eyebrow}</p>
         )}
