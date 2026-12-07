@@ -1,6 +1,6 @@
 import type { Category } from "@prisma/client";
 import type { Request } from "express";
-import type { CategoryDto, CategoryInput } from "@ums/shared";
+import type { CategoryDto, CategoryInput, StoreCategoryDto } from "@ums/shared";
 import { prisma } from "../../config/prisma";
 import { AppError } from "../../utils/errors";
 import { audit } from "../audit/audit.service";
@@ -14,12 +14,15 @@ export const toCategoryDto = (c: Category): CategoryDto => ({
   status: c.status,
 });
 
-export async function listPublic() {
+export async function listPublic(): Promise<StoreCategoryDto[]> {
   const rows = await prisma.category.findMany({
     where: { status: "PUBLISHED", deletedAt: null },
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    include: {
+      _count: { select: { products: { where: { status: "PUBLISHED", deletedAt: null } } } },
+    },
   });
-  return rows.map(toCategoryDto);
+  return rows.map((c) => ({ ...toCategoryDto(c), productCount: c._count.products }));
 }
 
 export async function listAdmin() {

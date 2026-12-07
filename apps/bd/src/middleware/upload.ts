@@ -1,6 +1,6 @@
 import multer from "multer";
 import type { RequestHandler } from "express";
-import type { AssetKind } from "@ums/shared";
+import { MAX_MODEL_UPLOAD_BYTES, type AssetKind } from "@ums/shared";
 import { AppError } from "../utils/errors";
 
 /**
@@ -13,7 +13,8 @@ export const UPLOAD_POLICIES: Record<
   { maxBytes: number; extensions: string[]; mimeTypes: string[] }
 > = {
   MODEL: {
-    maxBytes: 30 * 1024 * 1024,
+    // Raw exports can be large (colourways, PNG textures); they are optimised before storage.
+    maxBytes: MAX_MODEL_UPLOAD_BYTES,
     extensions: [".glb"],
     mimeTypes: ["model/gltf-binary", "application/octet-stream"],
   },

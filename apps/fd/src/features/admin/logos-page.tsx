@@ -77,8 +77,8 @@ export function LogosPage() {
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {q.data?.map((l) => (
-          <div key={l.id} className="overflow-hidden rounded-xl border bg-white">
-            <div className="grid h-32 place-items-center bg-neutral-800 p-4">
+          <div key={l.id} className="overflow-hidden rounded-lg border border-line bg-surface">
+            <div className="grid h-32 place-items-center bg-inverse p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={l.asset.url} alt={l.name} className="size-full object-contain" />
             </div>
@@ -87,14 +87,14 @@ export function LogosPage() {
                 <p className="truncate text-sm font-medium">{l.name}</p>
                 <StatusBadge status={l.status} />
               </div>
-              <p className="text-[11px] text-neutral-400">
+              <p className="text-[11px] text-fg-tertiary">
                 {l.asset.mimeType === "image/svg+xml" ? "SVG" : "PNG"} ·{" "}
                 {fmtBytes(l.asset.sizeBytes)} ·{" "}
                 {l.tintable ? `tintable (${l.colorIds.length})` : "full colour"} · {l.productCount}{" "}
                 products
               </p>
               {(l.status !== "PUBLISHED" || l.productCount === 0) && (
-                <p className="text-[11px] leading-snug text-amber-700">
+                <p className="text-[11px] leading-snug text-warning">
                   {l.status !== "PUBLISHED"
                     ? "Not visible to customers — set its status to Published."
                     : "Not on any product — add it under Customisation."}
@@ -256,7 +256,7 @@ function EditLogoDialog({ logo, onClose }: { logo: LogoDto; onClose: () => void 
           }}
         >
           <div className="flex items-center gap-4">
-            <div className="grid size-20 shrink-0 place-items-center rounded-lg bg-neutral-800 p-2">
+            <div className="grid size-20 shrink-0 place-items-center rounded-lg bg-inverse p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={logo.asset.url} alt="" className="size-full object-contain" />
             </div>
@@ -326,13 +326,11 @@ function EditLogoDialog({ logo, onClose }: { logo: LogoDto; onClose: () => void 
                         }
                         className={cn(
                           "flex items-center gap-1.5 rounded-full border px-2 py-1 text-xs",
-                          on
-                            ? "border-neutral-900 bg-neutral-900 text-white"
-                            : "border-neutral-200",
+                          on ? "border-inverse bg-inverse text-fg-inverse" : "border-line",
                         )}
                       >
                         <span
-                          className="size-3 rounded-full ring-1 ring-black/10"
+                          className="size-3 rounded-full ring-1 ring-fg/10"
                           style={{ backgroundColor: c.hex }}
                         />{" "}
                         {c.name}

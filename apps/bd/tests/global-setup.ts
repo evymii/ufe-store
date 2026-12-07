@@ -12,7 +12,8 @@ export default function setup() {
     throw new Error(`Refusing to run tests against a non-test database: ${url}`);
   execSync("pnpm exec prisma migrate deploy", {
     stdio: "pipe",
-    env: { ...process.env, DATABASE_URL: url },
+    // Both URLs: with only DATABASE_URL set, Prisma would take DIRECT_URL from .env (Neon).
+    env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
   });
   return () => rmSync("storage-test", { recursive: true, force: true });
 }

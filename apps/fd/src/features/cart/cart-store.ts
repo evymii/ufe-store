@@ -27,6 +27,10 @@ export interface CartLine {
   quantity: number;
   design?: DesignDocument;
   designName?: string;
+  /** Lines added together from one design in several sizes share this id (shown grouped). */
+  groupId?: string;
+  /** Small front-view render of the design (display only, never sent to the API). */
+  previewUrl?: string;
   addedAt: string;
 }
 
@@ -34,6 +38,8 @@ interface CartState {
   lines: CartLine[];
   /** Returns false when the cart is full. */
   add: (line: Omit<CartLine, "id" | "addedAt">) => boolean;
+  /** Adds several lines at once, all or nothing. Returns false when they don't fit. */
+  addMany: (lines: Omit<CartLine, "id" | "addedAt">[]) => boolean;
   setQuantity: (id: string, quantity: number) => void;
   remove: (id: string) => void;
   clear: () => void;
@@ -75,6 +81,15 @@ export const useCart = create<CartState>()(
             },
           ],
         });
+        return true;
+      },
+      addMany: (lines) => {
+        const free = MAX_CART_LINES - get().lines.length;
+        const fresh = lines.filter(
+          (l) => l.design || !get().lines.some((x) => !x.design && x.variantId === l.variantId),
+        ).length;
+        if (fresh > free) return false;
+        for (const l of lines) get().add(l);
         return true;
       },
       setQuantity: (id, quantity) =>

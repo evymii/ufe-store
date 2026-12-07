@@ -74,8 +74,15 @@ function finishTexture(canvas: HTMLCanvasElement) {
   return texture;
 }
 
-/** Rasterises a logo (SVG or PNG) to a canvas texture at a crisp resolution. */
-export async function createLogoTexture(url: string, aspectHint: number): Promise<SizedTexture> {
+/**
+ * Draws a logo (SVG or PNG) on a canvas whose long edge is `longEdgePx`. Shared by the editor
+ * textures and the admin print files, so both show exactly the same artwork.
+ */
+export async function rasterizeLogo(
+  url: string,
+  aspectHint: number,
+  longEdgePx: number,
+): Promise<{ canvas: HTMLCanvasElement; aspect: number; sourceWidth: number }> {
   const img = await loadImage(url);
   // The server measured the artwork at upload; browsers disagree on the natural size of SVGs
   // without explicit width/height, so the stored ratio wins.
@@ -85,14 +92,22 @@ export async function createLogoTexture(url: string, aspectHint: number): Promis
       : img.naturalWidth && img.naturalHeight
         ? img.naturalWidth / img.naturalHeight
         : 1;
-  const w = aspect >= 1 ? MAX_LOGO_PX : Math.round(MAX_LOGO_PX * aspect);
-  const h = aspect >= 1 ? Math.round(MAX_LOGO_PX / aspect) : MAX_LOGO_PX;
+  const w = aspect >= 1 ? longEdgePx : Math.round(longEdgePx * aspect);
+  const h = aspect >= 1 ? Math.round(longEdgePx / aspect) : longEdgePx;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D is not available");
   ctx.drawImage(img, 0, 0, w, h);
+  // SVGs report their viewBox size but scale losslessly; only raster sources can be too small.
+  const vector = /\.svg(\?|$)/i.test(url);
+  return { canvas, aspect, sourceWidth: vector ? Infinity : img.naturalWidth };
+}
+
+/** Rasterises a logo to a canvas texture at a crisp resolution. */
+export async function createLogoTexture(url: string, aspectHint: number): Promise<SizedTexture> {
+  const { canvas, aspect } = await rasterizeLogo(url, aspectHint, MAX_LOGO_PX);
   return { texture: finishTexture(canvas), aspect };
 }
 
@@ -137,17 +152,24 @@ export interface TextSpec {
   align: TextAlign;
 }
 
-const FONT_PX = 160;
-const PAD_EM = 0.15;
+const TEXT_TEXTURE_PX = 160;
+/** Transparent margin around rasterised text, per side, in em. */
+export const TEXT_PAD_EM = 0.15;
 
 export const textKey = (s: TextSpec) =>
   `text|${s.font.id}|${s.letterSpacing}|${s.lineHeight}|${s.align}|${s.text}`;
 
 /**
- * Renders text white-on-transparent; colour is applied by the material so a colour change does
- * not require a new texture.
+ * Draws text on a transparent canvas at `fontPx` per em (clamped so neither side exceeds
+ * `maxPx`). Shared by the editor textures and the admin print files.
  */
-export async function createTextTexture(spec: TextSpec): Promise<SizedTexture> {
+export async function rasterizeText(
+  spec: TextSpec,
+  fontPx: number,
+  color = "#ffffff",
+  maxPx = 4096,
+): Promise<{ canvas: HTMLCanvasElement; aspect: number; heightEm: number }> {
+  const FONT_PX = fontPx;
   const family = await loadFont(spec.font);
   const lines = spec.text.split("\n");
   const canvas = document.createElement("canvas");
@@ -173,19 +195,19 @@ export async function createTextTexture(spec: TextSpec): Promise<SizedTexture> {
   };
 
   const widths = lines.map(measure);
-  const pad = PAD_EM * FONT_PX;
+  const pad = TEXT_PAD_EM * FONT_PX;
   const lineH = spec.lineHeight * FONT_PX;
   const width = Math.ceil(Math.max(1, ...widths) + pad * 2);
   const height = Math.ceil(lines.length * lineH + pad * 2);
-  // Keep within GPU-friendly bounds.
-  const scale = Math.min(1, 4096 / Math.max(width, height));
+  // Keep within GPU / canvas bounds.
+  const scale = Math.min(1, maxPx / Math.max(width, height));
   canvas.width = Math.max(2, Math.round(width * scale));
   canvas.height = Math.max(2, Math.round(height * scale));
 
   ctx.scale(scale, scale);
   ctx.font = fontCss;
   setSpacing(spacingPx);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = color;
   ctx.textBaseline = "middle";
   lines.forEach((line, i) => {
     const w = widths[i]!;
@@ -202,5 +224,14 @@ export async function createTextTexture(spec: TextSpec): Promise<SizedTexture> {
     }
   });
 
-  return { texture: finishTexture(canvas), aspect: width / height, heightEm: height / FONT_PX };
+  return { canvas, aspect: width / height, heightEm: height / FONT_PX };
+}
+
+/**
+ * Renders text white-on-transparent; colour is applied by the material so a colour change does
+ * not require a new texture.
+ */
+export async function createTextTexture(spec: TextSpec): Promise<SizedTexture> {
+  const { canvas, aspect, heightEm } = await rasterizeText(spec, TEXT_TEXTURE_PX);
+  return { texture: finishTexture(canvas), aspect, heightEm };
 }

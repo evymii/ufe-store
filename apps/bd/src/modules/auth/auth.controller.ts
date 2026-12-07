@@ -1,37 +1,36 @@
 import type { Request, Response } from "express";
-import { adminLoginSchema, loginSchema, registerSchema } from "@ums/shared";
+import {
+  adminLoginSchema,
+  loginSchema,
+  registerSchema,
+  type SessionDto,
+  type UserDto,
+} from "@ums/shared";
 import { parse } from "../../middleware/validate";
 import { created, ok, noContent } from "../../utils/http";
 import * as service from "./auth.service";
 import { SESSION_COOKIE, sessionCookieOptions, signSessionToken } from "./auth.tokens";
 
-function startSession(
-  res: Response,
-  user: { id: string; role: Parameters<typeof signSessionToken>[0]["role"] },
-) {
-  res.cookie(
-    SESSION_COOKIE,
-    signSessionToken({ sub: user.id, role: user.role }),
-    sessionCookieOptions(),
-  );
+/** Sets the session cookie and returns the user with the same token for header-based auth. */
+function startSession<U extends UserDto>(res: Response, user: U): SessionDto {
+  const token = signSessionToken({ sub: user.id, role: user.role });
+  res.cookie(SESSION_COOKIE, token, sessionCookieOptions());
+  return { ...user, token };
 }
 
 export async function register(req: Request, res: Response) {
   const user = await service.register(parse(registerSchema, req.body));
-  startSession(res, user);
-  created(res, user);
+  created(res, startSession(res, user));
 }
 
 export async function login(req: Request, res: Response) {
   const user = await service.login(parse(loginSchema, req.body));
-  startSession(res, user);
-  ok(res, user);
+  ok(res, startSession(res, user));
 }
 
 export async function adminLogin(req: Request, res: Response) {
   const user = await service.adminLogin(parse(adminLoginSchema, req.body));
-  startSession(res, user);
-  ok(res, user);
+  ok(res, startSession(res, user));
 }
 
 export function logout(_req: Request, res: Response) {

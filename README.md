@@ -4,8 +4,8 @@ Monorepo (pnpm workspaces):
 
 | Path              | What                                                                    |
 | ----------------- | ----------------------------------------------------------------------- |
-| `apps/fd`   | Next.js 16 (App Router) storefront, 3D editor (R3F/Drei) and admin UI   |
-| `apps/bd`    | Express 5 REST API, Prisma + PostgreSQL, JWT cookie auth, asset storage |
+| `apps/fd`         | Next.js 16 (App Router) storefront, 3D editor (R3F/Drei) and admin UI   |
+| `apps/bd`         | Express 5 REST API, Prisma + PostgreSQL, JWT cookie auth, asset storage |
 | `packages/shared` | Zod schemas, enums, DTOs, design-document schema & validation           |
 | `docs`            | Architecture, decision records, 3D model guidelines, status             |
 
@@ -19,11 +19,12 @@ Node.js 22+, pnpm 9 (`corepack enable`), PostgreSQL 14+.
 pnpm install
 createdb ums_dev && createdb ums_test           # or via your Postgres tool
 
-cp apps/bd/.env.example apps/bd/.env   # set DATABASE_URL, JWT_SECRET (openssl rand -hex 32), SEED_ADMIN_PASSWORD
+cp apps/bd/.env.example apps/bd/.env   # set DATABASE_URL, JWT_SECRET (openssl rand -hex 32), ADMIN_USERNAME, ADMIN_PASSWORD
 cp apps/fd/.env.example apps/fd/.env.local
 
 pnpm db:migrate        # apply Prisma migrations
-pnpm db:seed           # admin account, library (colours, logos, fonts), hoodie model, published hoodie product
+pnpm db:seed           # admin account, categories, colours, fonts (`-- --demo`: demo catalogue, empty DBs only)
+pnpm --filter @ums/backend models:sync   # publish the 3D models in apps/fd/public/<garment>/ (raw files, git-ignored)
 ```
 
 ## Run
@@ -42,7 +43,7 @@ writes it to `apps/fd/.dev-port`; Playwright reads that file). Force a port with
 > On the original development machine port 4000 is held by a separate PostgreSQL service
 > (`/Library/PostgreSQL/18`), so the local API runs on **4100** (`API_PORT` in `apps/bd/.env`).
 
-Seeded admin: `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` from `apps/bd/.env` → sign in at `/login`, then `/admin`.
+Staff sign-in: `ADMIN_USERNAME` / `ADMIN_PASSWORD` from `apps/bd/.env` (applied on every API start) → `/admin/login`.
 
 ## Quality
 

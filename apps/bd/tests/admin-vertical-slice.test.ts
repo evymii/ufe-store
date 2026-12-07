@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import request from "supertest";
 import type { DesignDocument, ProductConfiguration } from "@ums/shared";
-import { app, createUser, RUN, seedAsset } from "./helpers";
+import { addPhoto, app, createUser, RUN, seedAsset } from "./helpers";
 
 const SLUG = `test-hoodie-${RUN}`;
 
@@ -103,6 +103,14 @@ describe("admin → storefront vertical slice", () => {
         .send({ sku: `TH-${RUN}-${size}`.toUpperCase(), size, stock: 10, sortOrder: i })
         .expect(201);
     }
+    // ...nor without a photo: customers buy from the photos.
+    const noPhoto = await admin.agent
+      .patch(`/api/admin/products/${ids.product}/status`)
+      .send({ status: "PUBLISHED" });
+    expect(noPhoto.status).toBe(422);
+    expect(noPhoto.body.error.details).toContain("Add at least one photo");
+
+    await addPhoto(admin.agent, ids.product);
     await admin.agent
       .patch(`/api/admin/products/${ids.product}/status`)
       .send({ status: "PUBLISHED" })
@@ -306,7 +314,7 @@ describe("admin → storefront vertical slice", () => {
       .put(`/api/designs/${designId}`)
       .send({ name: "Mine", document: outside });
     expect(r1.status).toBe(422);
-    expect(JSON.stringify(r1.body.error.details)).toContain("outside");
+    expect(JSON.stringify(r1.body.error.details)).toContain("гадуур");
 
     // colour not allowed in zone
     const badColor = structuredClone(doc);

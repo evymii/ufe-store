@@ -33,6 +33,10 @@ Production-grade code only. Read `docs/status.md` (what exists) and `docs/archit
   an API you are unsure of (see `apps/fd/AGENTS.md`).
 - Domain code under `features/<domain>`; shared UI in `components`; nothing product-specific is
   hard-coded — it comes from the published configuration snapshot.
+- Styling uses the UFE tokens in `src/app/globals.css` (from Figma "00 Foundations"): colour
+  utilities (`bg-canvas`, `text-fg-secondary`, `bg-brand`…), one `type-*` class per text style,
+  the default 4px spacing scale. No hex values, arbitrary px sizes or `neutral-*` greys in
+  components. Preview tokens at `/styleguide` (dev only).
 
 ## Definition of done
 

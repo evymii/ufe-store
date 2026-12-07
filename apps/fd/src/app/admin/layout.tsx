@@ -17,7 +17,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <Suspense
       fallback={
-        <div className="grid min-h-dvh place-items-center text-sm text-neutral-500">
+        <div className="grid min-h-dvh place-items-center text-sm text-fg-secondary">
           Loading admin…
         </div>
       }

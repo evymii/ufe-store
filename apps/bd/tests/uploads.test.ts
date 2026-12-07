@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createUser, seedAsset } from "./helpers";
-import { assertSafeSvg, ensureSvgIntrinsicSize } from "../src/modules/assets/asset.service";
+import {
+  assertSafeSvg,
+  ensureSvgIntrinsicSize,
+  storeAsset,
+} from "../src/modules/assets/asset.service";
+import { storage } from "../src/storage/storage";
 import { prisma } from "../src/config/prisma";
 
 describe("admin uploads", () => {
@@ -111,6 +116,15 @@ describe("admin uploads", () => {
       ),
     );
     expect(results.map((r) => r.status)).toEqual([201, 201, 201]);
+  });
+
+  it("re-uploading restores a stored file whose row outlived it", async () => {
+    const font = seedAsset("fonts", "inter-latin-700-normal.woff2");
+    const first = await storeAsset({ kind: "FONT", buffer: font, originalName: "a.woff2" });
+    await storage.delete(first.storageKey);
+    const again = await storeAsset({ kind: "FONT", buffer: font, originalName: "a.woff2" });
+    expect(again.id).toBe(first.id);
+    expect(await storage.exists(first.storageKey)).toBe(true);
   });
 
   it("validates file content rather than extension", async () => {

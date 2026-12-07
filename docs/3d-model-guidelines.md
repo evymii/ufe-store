@@ -1,16 +1,18 @@
-# Garment model guidelines (for Blender export)
+# 3D model guidelines (for Blender export)
 
-The admin **3D models** screen validates every upload; these are the rules it checks.
+Any product can be a 3D model — garments, bottles, bags. The admin **3D models** screen checks
+every upload: only a file it cannot show (unreadable, no meshes) is rejected; everything below
+is a recommendation, reported as a warning when not met.
 
-| Requirement  | Detail                                                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Format       | glTF 2.0 binary `.glb`, ≤ 30 MB. Draco and Meshopt compression are supported.                                                                                                                                      |
-| Axes & scale | Y-up, metres, real-world size (hoodie ≈ 0.8–1.0 m tall), centred on X.                                                                                                                                             |
-| Mesh names   | One named object per editable section, e.g. `Body`, `Pocket`, `LeftSleeve`, `RightSleeve`, `Hood`, `Cuffs`, `Drawstrings`. `Body` is required. Avoid spaces/`.:/[]` (three.js renames them). Names must be unique. |
-| Materials    | One material per mesh (multi-material meshes produce a warning). Colours are overridden per zone in the editor.                                                                                                    |
-| Geometry     | Triangulated, indexed, **vertex normals** present (smooth where fabric is smooth). Budget ≈ 150k triangles total.                                                                                                  |
-| UVs          | `TEXCOORD_0` required on every mesh. Print areas should be laid out with minimal distortion; placement regions are rectangles in this UV space.                                                                    |
-| Textures     | Optional; ≤ 2048 px. Prefer KTX2/Basis for production.                                                                                                                                                             |
+| Requirement  | Detail                                                                                                                                                                                                                        |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format       | glTF 2.0 binary `.glb`, ≤ 30 MB. Draco and Meshopt compression are supported.                                                                                                                                                 |
+| Axes & scale | Y-up, metres, real-world size (hoodie ≈ 0.8 m, bottle ≈ 0.25 m), centred on X.                                                                                                                                                |
+| Mesh names   | One named object per editable section, e.g. `Body`, `Pocket`, `LeftSleeve`, `RightSleeve`, `Hood`, `Cuffs`, `Drawstrings`; a bottle `Body`, `Cap`. No name is required. Avoid spaces/`.:/[]`. Unique names colour separately. |
+| Materials    | One material per mesh (multi-material meshes produce a warning). Colours are overridden per zone in the editor.                                                                                                               |
+| Geometry     | Triangulated, indexed, **vertex normals** present (smooth where fabric is smooth). Budget ≈ 150k triangles total.                                                                                                             |
+| UVs          | `TEXCOORD_0` on every mesh that takes logos/text. Print areas should be laid out with minimal distortion; placement regions are rectangles in this UV space.                                                                  |
+| Textures     | Optional; ≤ 2048 px. Prefer KTX2/Basis for production.                                                                                                                                                                        |
 
 ### Placement regions and UVs
 

@@ -197,6 +197,14 @@ describe("editor store", () => {
     const b = s().selectedId!;
     s().moveLayer(b, "bottom");
     expect(s().doc!.elements.map((e) => e.id)).toEqual([b, a]);
+    // Drag in the layers panel: top first → bottom-first stack, one undo step.
+    s().setLayerOrder([b, a]);
+    expect(s().doc!.elements.map((e) => e.id)).toEqual([a, b]);
+    s().setLayerOrder([b]); // stale list: ignored
+    expect(s().doc!.elements.map((e) => e.id)).toEqual([a, b]);
+    s().undo();
+    expect(s().doc!.elements.map((e) => e.id)).toEqual([b, a]);
+    s().redo();
     s().duplicateElement(a); // front region full (2) → refused
     expect(s().doc!.elements).toHaveLength(2);
     s().updateElement(a, { locked: true });
@@ -237,5 +245,106 @@ describe("fitLogoWidthCm", () => {
     // 7.5 cm tall band, square logo → ≈ 6.5 cm; a 3:1 wordmark can be wider.
     expect(fitLogoWidthCm(0.25, limits, { verticalRoom: 0.075, aspectRatio: 1 })).toBe(6.5);
     expect(fitLogoWidthCm(0.25, limits, { verticalRoom: 0.075, aspectRatio: 3.5 })).toBe(12);
+  });
+});
+
+describe("one-tap spots", () => {
+  beforeEach(() => {
+    useEditorStore.getState().init(config);
+  });
+
+  it("uses a spot's suggested logo width, clamped to the product limits", () => {
+    s().beginPlacing({ type: "logo", logoId: "l1" });
+    expect(s().placeAt(hit(), { widthCm: 9 })).toBe(true);
+    expect(s().doc!.elements[0]).toMatchObject({ type: "logo", widthCm: 9 });
+    s().beginPlacing({ type: "logo", logoId: "l1" });
+    s().placeAt(hit(), { widthCm: 60 });
+    expect(s().doc!.elements[1]).toMatchObject({ widthCm: 20 });
+  });
+
+  it("tints a new logo with the permitted colour that contrasts most with the garment", async () => {
+    const { contrastingColorId } = await import("./editor-store");
+    const doc = s().doc!;
+    expect(contrastingColorId(config, doc, "Body", ["navy", "white", "red"])).toBe("white");
+    expect(
+      contrastingColorId(config, { ...doc, zoneColors: { body: "white" } }, "Body", [
+        "navy",
+        "white",
+      ]),
+    ).toBe("navy");
+    s().beginPlacing({ type: "logo", logoId: "l1" });
+    s().placeAt(hit());
+    expect(s().doc!.elements[0]).toMatchObject({ tintColorId: "white" });
+  });
+
+  it("moves an element to a new surface point in one undoable step", () => {
+    s().beginPlacing({ type: "logo", logoId: "l1" });
+    s().placeAt(hit());
+    const id = s().doc!.elements[0]!.id;
+    expect(
+      s().moveElement(id, hit({ uv: [0.3, 0.8], position: [0.05, 0.5, 0.14] }), { widthCm: 8 }),
+    ).toBe(true);
+    expect(s().doc!.elements[0]).toMatchObject({ uv: [0.3, 0.8], widthCm: 8 });
+    s().undo();
+    expect(s().doc!.elements[0]).toMatchObject({ uv: [0.25, 0.6], widthCm: 10 });
+  });
+
+  it("refuses to move into a region that does not take the type, with a notice", () => {
+    s().beginPlacing({ type: "logo", logoId: "l1" });
+    s().placeAt(hit());
+    const id = s().doc!.elements[0]!.id;
+    const sleeve = hit({ meshName: "LeftSleeve", uv: [0.5, 0.5] });
+    expect(s().moveElement(id, sleeve, {})).toBe(false);
+    expect(s().notice?.tone).toBe("error");
+    expect(s().doc!.elements[0]!.regionId).toBe("front");
+  });
+
+  it("does not move locked elements", () => {
+    s().beginPlacing({ type: "logo", logoId: "l1" });
+    s().placeAt(hit());
+    const id = s().doc!.elements[0]!.id;
+    s().updateElement(id, { locked: true });
+    expect(s().moveElement(id, hit({ uv: [0.3, 0.8] }))).toBe(false);
+  });
+});
+
+describe("spotOptions", () => {
+  beforeEach(() => {
+    useEditorStore.getState().init(config);
+  });
+
+  it("offers admin spots, or the region centre when a region has none, with capacity", async () => {
+    const { spotOptions } = await import("./spots");
+    const withSpots: ProductConfiguration = {
+      ...config,
+      regions: config.regions.map((r) =>
+        r.id === "front"
+          ? {
+              ...r,
+              anchors: [
+                { key: "leftChest", label: "Зүүн цээж", uv: [0.3, 0.8], widthCm: 9 },
+                { key: "centre", label: "Төв", uv: [0.25, 0.6], widthCm: null },
+              ],
+            }
+          : r,
+      ),
+    };
+    const doc = s().doc!;
+    expect(spotOptions(withSpots, doc, "logo").map((o) => o.spot.label)).toEqual([
+      "Зүүн цээж",
+      "Төв",
+    ]);
+    const text = spotOptions(withSpots, doc, "text");
+    expect(text.map((o) => o.spot.label)).toEqual(["Зүүн цээж", "Төв", "Sleeve"]);
+    expect(text[2]!.spot.uv).toEqual([0.5, 0.5]);
+
+    const full = {
+      ...doc,
+      elements: [
+        { id: "taken", type: "text", regionId: "sleeve" } as (typeof doc.elements)[number],
+      ],
+    };
+    const sleeve = spotOptions(withSpots, full, "text").find((o) => o.region.id === "sleeve")!;
+    expect(sleeve.full).toBe(true);
   });
 });

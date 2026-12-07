@@ -11,7 +11,10 @@ const fixture = () => readFileSync(path.resolve(__dirname, "fixtures/sketchfab-l
 describe("prepareGarment (Sketchfab-style downloads)", () => {
   it("turns a cm-scale, single-mesh, blue-textured model into a valid tintable garment", async () => {
     const io = new NodeIO();
-    expect((await validateGlb(fixture())).ok).toBe(false); // raw download is rejected
+    // Any product shape is accepted as-is; the raw download's cm scale is only a warning.
+    const raw = await validateGlb(fixture());
+    expect(raw.ok).toBe(true);
+    expect(raw.warnings.some((w) => w.includes("real-world scale"))).toBe(true);
 
     const doc = await io.readBinary(new Uint8Array(fixture()));
     const report = await prepareGarment(doc, { targetHeight: 0.8 });

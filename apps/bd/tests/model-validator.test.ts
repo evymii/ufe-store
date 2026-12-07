@@ -20,28 +20,35 @@ describe("GLB model validator", () => {
     expect(height).toBeLessThan(1.5);
   });
 
-  it("reports missing UVs, normals and required meshes", async () => {
+  it("accepts any product shape; missing UVs and normals are warnings", async () => {
+    // A one-part bottle: no garment part names, no normals, no UVs.
     const glb = await glbWith((doc) => {
       const buf = doc.getRoot().listBuffers()[0]!;
       const pos = doc
         .createAccessor()
         .setType("VEC3")
-        .setArray(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]))
+        .setArray(new Float32Array([0, 0, 0, 0.1, 0, 0, 0, 0.25, 0]))
         .setBuffer(buf);
       const mesh = doc
-        .createMesh("Sleeve")
+        .createMesh("Bottle")
         .addPrimitive(doc.createPrimitive().setAttribute("POSITION", pos));
-      doc.createScene().addChild(doc.createNode("Sleeve").setMesh(mesh));
+      doc.createScene().addChild(doc.createNode("Bottle").setMesh(mesh));
     });
     const report = await validateGlb(glb);
-    expect(report.ok).toBe(false);
-    expect(report.errors).toEqual(
+    expect(report.ok).toBe(true);
+    expect(report.errors).toEqual([]);
+    expect(report.warnings).toEqual(
       expect.arrayContaining([
         expect.stringContaining("no vertex normals"),
         expect.stringContaining("no UV"),
-        expect.stringContaining("“Body” or “Front” is missing"),
       ]),
     );
+  });
+
+  it("rejects a file with nothing to show", async () => {
+    const report = await validateGlb(await glbWith((doc) => void doc.createScene()));
+    expect(report.ok).toBe(false);
+    expect(report.errors).toEqual(["The file contains no meshes"]);
   });
 
   it("fails gracefully on garbage", async () => {

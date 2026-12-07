@@ -41,11 +41,11 @@ against that same configuration on the server before it can be saved or ordered.
 
 ## 3. Users and roles
 
-| Role                 | What they do                                                                      | Access                             |
-| -------------------- | --------------------------------------------------------------------------------- | ---------------------------------- |
-| Guest                | Browse, design in 3D, add to cart, check out, track an order (number + email)     | Public                             |
-| Customer (optional)  | Everything a guest can, plus save / reopen / autosave designs                     | Email + password                   |
-| Staff / admin        | Catalogue, brand library, 3D models, customisation rules, inventory, orders, audit | `/admin/login` (username), unlinked |
+| Role                | What they do                                                                       | Access                              |
+| ------------------- | ---------------------------------------------------------------------------------- | ----------------------------------- |
+| Guest               | Browse, design in 3D, add to cart, check out, track an order (number + email)      | Public                              |
+| Customer (optional) | Everything a guest can, plus save / reopen / autosave designs                      | Email + password                    |
+| Staff / admin       | Catalogue, brand library, 3D models, customisation rules, inventory, orders, audit | `/admin/login` (username), unlinked |
 
 ## 4. System overview
 
@@ -66,17 +66,17 @@ against that same configuration on the server before it can be saved or ordered.
 
 ## 5. Technology choices
 
-| Layer         | Choice                                                              | Why                                                          |
-| ------------- | ------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Web framework | Next.js 16 (App Router), React 19, TypeScript                       | Routing, code-splitting of the heavy 3D bundle               |
-| UI            | Tailwind CSS 4, shadcn/Base UI components, lucide icons             | Consistent primitives, accessible dialogs/sheets             |
-| 3D            | Three.js, React Three Fiber, Drei (`Decal`, `useGLTF`, controls)    | Declarative scene graph; projected decals for prints (ADR 001) |
-| State / data  | Zustand (editor + cart), TanStack Query (server data)               | Undo/redo-friendly store; cached, deduplicated API calls     |
-| Motion        | GSAP + ScrollTrigger, Lenis (landing page only, reduced-motion aware) | Scroll reveals without affecting app pages                   |
-| API           | Express 5, Zod validation, Helmet, CORS allow-list, rate limiting   | Small, explicit request pipeline                             |
-| Database      | PostgreSQL + Prisma 6 (migrations, typed client)                    | Relational integrity for catalogue; `jsonb` for snapshots    |
-| Auth          | bcrypt (12 rounds), HS256 JWT in `httpOnly` `SameSite=Lax` cookie   | No tokens exposed to JS                                      |
-| Tests         | Vitest (unit), Supertest (API), Playwright (E2E, desktop + mobile)  | See §10                                                      |
+| Layer         | Choice                                                                | Why                                                            |
+| ------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Web framework | Next.js 16 (App Router), React 19, TypeScript                         | Routing, code-splitting of the heavy 3D bundle                 |
+| UI            | Tailwind CSS 4, shadcn/Base UI components, lucide icons               | Consistent primitives, accessible dialogs/sheets               |
+| 3D            | Three.js, React Three Fiber, Drei (`Decal`, `useGLTF`, controls)      | Declarative scene graph; projected decals for prints (ADR 001) |
+| State / data  | Zustand (editor + cart), TanStack Query (server data)                 | Undo/redo-friendly store; cached, deduplicated API calls       |
+| Motion        | GSAP + ScrollTrigger, Lenis (landing page only, reduced-motion aware) | Scroll reveals without affecting app pages                     |
+| API           | Express 5, Zod validation, Helmet, CORS allow-list, rate limiting     | Small, explicit request pipeline                               |
+| Database      | PostgreSQL + Prisma 6 (migrations, typed client)                      | Relational integrity for catalogue; `jsonb` for snapshots      |
+| Auth          | bcrypt (12 rounds), HS256 JWT in `httpOnly` `SameSite=Lax` cookie     | No tokens exposed to JS                                        |
+| Tests         | Vitest (unit), Supertest (API), Playwright (E2E, desktop + mobile)    | See §10                                                        |
 
 ## 6. Core design concepts
 
@@ -115,54 +115,54 @@ uploaded in the admin, validated (report of meshes/triangles/UVs), and versioned
 
 ## 7. Data model (grouped)
 
-| Group             | Tables                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| Identity          | `User` (role), `University`                                                                |
-| Catalogue         | `Category`, `Product`, `ProductImage`, `ProductVariant` (size, SKU, price delta, stock)    |
-| Brand library     | `Logo`, `Font`, `Color`, `Asset` (content-addressed files)                                 |
-| Customisation     | `ProductModel`, `CustomizationConfig`, `ProductZone`, `PlacementRegion`, `ProductLogo/Font/Color`, `ZoneColor`, `LogoColor`, `ConfigurationRelease` |
-| Designs           | `Design`, `DesignVersion` (immutable revisions)                                            |
-| Commerce          | `Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`, `InventoryReservation`, `OrderStatusHistory` |
-| Governance        | `AuditLog` (every admin mutation)                                                          |
+| Group         | Tables                                                                                                                                              |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity      | `User` (role), `University`                                                                                                                         |
+| Catalogue     | `Category`, `Product`, `ProductImage`, `ProductVariant` (size, SKU, price delta, stock)                                                             |
+| Brand library | `Logo`, `Font`, `Color`, `Asset` (content-addressed files)                                                                                          |
+| Customisation | `ProductModel`, `CustomizationConfig`, `ProductZone`, `PlacementRegion`, `ProductLogo/Font/Color`, `ZoneColor`, `LogoColor`, `ConfigurationRelease` |
+| Designs       | `Design`, `DesignVersion` (immutable revisions)                                                                                                     |
+| Commerce      | `Cart`, `CartItem`, `Order`, `OrderItem`, `Payment`, `InventoryReservation`, `OrderStatusHistory`                                                   |
+| Governance    | `AuditLog` (every admin mutation)                                                                                                                   |
 
 Catalogue entities are soft-deleted (`deletedAt`, `ARCHIVED`); published snapshots and saved
 designs keep working after deletion.
 
 ## 8. API surface (summary)
 
-| Area      | Endpoints                                                                                       |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| Auth      | `POST /auth/register · /login · /logout · /admin/login`, `GET /auth/me`                         |
-| Store     | `GET /categories`, `GET /products?q&category&featured&sort&page`, `GET /products/:slug`, `GET /products/:slug/configuration[?version]` |
-| Designs   | `GET/POST /designs`, `GET/PUT/DELETE /designs/:id` (signed-in customers)                         |
-| Commerce  | `POST /cart/quote` (server re-prices + re-validates), `POST /orders` (idempotent, oversell-proof), `GET /orders/:number?email=` |
-| Admin     | CRUD for categories, colours, logos, fonts, models, products/variants/images, customisation + publish, inventory, customers, orders + status workflow, audit log, dashboard |
+| Area     | Endpoints                                                                                                                                                                   |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth     | `POST /auth/register · /login · /logout · /admin/login`, `GET /auth/me`                                                                                                     |
+| Store    | `GET /categories`, `GET /products?q&category&featured&sort&page`, `GET /products/:slug`, `GET /products/:slug/configuration[?version]`                                      |
+| Designs  | `GET/POST /designs`, `GET/PUT/DELETE /designs/:id` (signed-in customers)                                                                                                    |
+| Commerce | `POST /cart/quote` (server re-prices + re-validates), `POST /orders` (idempotent, oversell-proof), `GET /orders/:number?email=`                                             |
+| Admin    | CRUD for categories, colours, logos, fonts, models, products/variants/images, customisation + publish, inventory, customers, orders + status workflow, audit log, dashboard |
 
 Responses use a common `{ data }` / error envelope. Prices are integer minor units.
 
 ## 9. Frontend structure
 
-| Route                     | Purpose                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| `/`                       | Landing: interactive hero (garment + colour → editor), categories, featured, order tracking |
-| `/shop`                   | Search, category filter, sort, pagination                                        |
-| `/products/[slug]`        | Gallery / 3D preview, sizes + availability, "Customise" CTA                      |
-| `/editor/[slug]?design=&color=` | Full-screen 3D design studio                                               |
-| `/cart`, `/checkout`      | Guest cart (localStorage) and checkout                                           |
-| `/orders/[number]`        | Confirmation + lookup by email                                                   |
-| `/account`, `/login`, `/register` | Optional account, saved designs                                          |
-| `/admin/**`               | Staff panel                                                                      |
+| Route                             | Purpose                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/`                               | Landing: interactive hero (garment + colour → editor), categories, featured, order tracking |
+| `/shop`                           | Search, category filter, sort, pagination                                                   |
+| `/products/[slug]`                | Gallery / 3D preview, sizes + availability, "Customise" CTA                                 |
+| `/editor/[slug]?design=&color=`   | Full-screen 3D design studio                                                                |
+| `/cart`, `/checkout`              | Guest cart (localStorage) and checkout                                                      |
+| `/orders/[number]`                | Confirmation + lookup by email                                                              |
+| `/account`, `/login`, `/register` | Optional account, saved designs                                                             |
+| `/admin/**`                       | Staff panel                                                                                 |
 
 All storefront links are built by `apps/fd/src/lib/routes.ts`, so new pages plug in at one place.
 Code is grouped by feature under `apps/fd/src/features/{products,editor,cart,auth,admin}`.
 
 ## 10. Testing strategy
 
-| Level        | Tool        | Covers                                                                              |
-| ------------ | ----------- | ----------------------------------------------------------------------------------- |
-| Unit         | Vitest      | Shared validation rules, editor store (undo/redo, limits), placement maths, garment-colour helpers |
-| API          | Supertest   | Auth, uploads (magic bytes, SVG sanitising), admin vertical slice, orders (idempotency, stock), model validation |
-| End-to-end   | Playwright  | Customer journey (shop → editor → save → reopen), guest checkout fulfilled by admin, mobile editor, landing page |
+| Level      | Tool       | Covers                                                                                                           |
+| ---------- | ---------- | ---------------------------------------------------------------------------------------------------------------- |
+| Unit       | Vitest     | Shared validation rules, editor store (undo/redo, limits), placement maths, garment-colour helpers               |
+| API        | Supertest  | Auth, uploads (magic bytes, SVG sanitising), admin vertical slice, orders (idempotency, stock), model validation |
+| End-to-end | Playwright | Customer journey (shop → editor → save → reopen), guest checkout fulfilled by admin, mobile editor, landing page |
 
 Rule of thumb: a business rule gets a unit test in `packages/shared` **and** an API test proving
 the server enforces it; a user-visible flow gets a Playwright test.
@@ -173,20 +173,20 @@ The team shared a mobile-first shop mockup (four screens: home, product hero, pr
 turntable, immersive product view). It is a **visual direction**, not a spec. Mapping it onto the
 system:
 
-| Mockup element                                         | Existing support                                     | Work needed                                                     |
-| ------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------- |
-| Search bar                                             | `GET /products?q=`                                   | UI only (voice/mic input: out of scope)                          |
-| Round category chips (Pant, Hoodie, Shirt…)            | `GET /categories`                                    | Add an icon/image to `Category` (schema + admin upload)          |
-| Bento product tiles with photos, "+" quick add          | Product list + `ProductImage`                        | Needs real product photography; quick-add needs a size picker sheet |
-| Product hero banner (name, price, Buy Now)             | `GET /products/:slug`                                | UI only                                                          |
-| Colours / Sizes / Styles tiles                         | Colours = published snapshot; sizes = variants       | "Styles" has no model yet → treat as garment type, or defer      |
-| "You may like more" carousel                           | `GET /products?category=`                            | UI only (same-category query)                                    |
-| 3D turntable with rotate arrows, thumbnail strip       | `ProductPreview3D`, colour switching (landing hero)  | Reuse; thumbnails = colour options                               |
-| Closet / About / Reviews tabs                          | Description only                                     | Reviews need a new model + moderation → defer                    |
-| Size row S–XXL + size chart                            | `ProductVariant.size` + availability                 | Size-chart content per category (new field or static page)       |
-| Add to Cart / Buy Now                                  | Cart store, checkout                                 | Buy Now = add line + go to `/checkout`                           |
-| Bottom tab bar (home, bag, wishlist, profile)          | Home, cart, account exist                            | Wishlist is new (recommend localStorage, matching guest checkout) |
-| Swipe between products (dot pager, arrows)             | —                                                    | UI only                                                          |
+| Mockup element                                   | Existing support                                    | Work needed                                                         |
+| ------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------- |
+| Search bar                                       | `GET /products?q=`                                  | UI only (voice/mic input: out of scope)                             |
+| Round category chips (Pant, Hoodie, Shirt…)      | `GET /categories`                                   | Add an icon/image to `Category` (schema + admin upload)             |
+| Bento product tiles with photos, "+" quick add   | Product list + `ProductImage`                       | Needs real product photography; quick-add needs a size picker sheet |
+| Product hero banner (name, price, Buy Now)       | `GET /products/:slug`                               | UI only                                                             |
+| Colours / Sizes / Styles tiles                   | Colours = published snapshot; sizes = variants      | "Styles" has no model yet → treat as garment type, or defer         |
+| "You may like more" carousel                     | `GET /products?category=`                           | UI only (same-category query)                                       |
+| 3D turntable with rotate arrows, thumbnail strip | `ProductPreview3D`, colour switching (landing hero) | Reuse; thumbnails = colour options                                  |
+| Closet / About / Reviews tabs                    | Description only                                    | Reviews need a new model + moderation → defer                       |
+| Size row S–XXL + size chart                      | `ProductVariant.size` + availability                | Size-chart content per category (new field or static page)          |
+| Add to Cart / Buy Now                            | Cart store, checkout                                | Buy Now = add line + go to `/checkout`                              |
+| Bottom tab bar (home, bag, wishlist, profile)    | Home, cart, account exist                           | Wishlist is new (recommend localStorage, matching guest checkout)   |
+| Swipe between products (dot pager, arrows)       | —                                                   | UI only                                                             |
 
 **Brand note:** the mockup shows third-party brand logos (adidas, Nike, Gucci). These must not
 appear in the store. Use university marks from the brand library only.
@@ -216,11 +216,11 @@ checkout, admin orders, redesigned landing page (see [status.md](status.md)).
 **Next:** online payments + webhooks, order emails, shipping/tax rules; then production storage
 (S3/R2 + CDN), KTX2 textures, monitoring, backups.
 
-| Risk / decision                          | Impact                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------- |
+| Risk / decision                                            | Impact                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------ |
 | Manufacturing method (DTG / screen / embroidery) undecided | Determines print areas, colour limits, and the export format |
-| Temporary admin credentials              | Must be replaced before launch                                      |
-| Third-party garment GLBs                 | Licensing must be confirmed before production use                    |
-| 3D performance on mid-range phones       | Only headless (SwiftShader) runs profiled so far                     |
-| Designs stay on their config version     | "Upgrade to latest configuration" flow not yet designed             |
-| No product photography                   | Blocks the photo-led layouts in the new UI direction                 |
+| Temporary admin credentials                                | Must be replaced before launch                               |
+| Third-party garment GLBs                                   | Licensing must be confirmed before production use            |
+| 3D performance on mid-range phones                         | Only headless (SwiftShader) runs profiled so far             |
+| Designs stay on their config version                       | "Upgrade to latest configuration" flow not yet designed      |
+| No product photography                                     | Blocks the photo-led layouts in the new UI direction         |

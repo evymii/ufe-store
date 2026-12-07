@@ -1,10 +1,13 @@
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { prisma } from "./config/prisma";
+import { syncStaffAccount } from "./modules/auth/staff-account";
 import { createApp } from "./app";
 
 async function main() {
   await prisma.$connect();
+  const staff = await syncStaffAccount();
+  if (staff !== "unchanged") logger.info(`Staff account: ${staff}`);
   const server = createApp().listen(env.API_PORT, (err?: Error) => {
     // Express 5 passes listen errors (e.g. EADDRINUSE) to this callback.
     if (err) {

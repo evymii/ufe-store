@@ -20,6 +20,7 @@ export default function Page({ params, searchParams }: PageProps<"/editor/[produ
         <EditorPage
           productKey={productId}
           designId={typeof sp.design === "string" ? sp.design : null}
+          fromDesignId={typeof sp.from === "string" ? sp.from : null}
           initialColorId={typeof sp.color === "string" ? sp.color : null}
         />
       ))}

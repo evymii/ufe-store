@@ -23,13 +23,13 @@ export function CustomizationIndexPage() {
           <Link
             key={p.id}
             href={`/admin/products/${p.id}/customize`}
-            className="rounded-xl border bg-white p-4 transition hover:border-neutral-400"
+            className="rounded-lg border border-line bg-surface p-4 transition hover:border-line-strong"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium">{p.name}</span>
               <StatusBadge status={p.status} />
             </div>
-            <p className="mt-1 text-xs text-neutral-500">
+            <p className="mt-1 text-xs text-fg-secondary">
               {p.publishedConfigVersion
                 ? `Configuration v${p.publishedConfigVersion} live`
                 : "No published configuration"}
@@ -65,9 +65,9 @@ export function CustomersPage() {
       {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}
       {q.data?.data.length === 0 && <EmptyState>No customers found.</EmptyState>}
       {!!q.data?.data.length && (
-        <div className="overflow-x-auto rounded-xl border bg-white">
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+            <thead className="bg-canvas text-left text-xs text-fg-secondary">
               <tr>
                 <th className="px-4 py-2">Name</th>
                 <th className="px-4 py-2">Email</th>
@@ -80,10 +80,10 @@ export function CustomersPage() {
               {q.data.data.map((c) => (
                 <tr key={c.id}>
                   <td className="px-4 py-2">{c.name}</td>
-                  <td className="px-4 py-2 text-neutral-600">{c.email}</td>
+                  <td className="px-4 py-2 text-fg-secondary">{c.email}</td>
                   <td className="px-4 py-2 tabular-nums">{c.designCount}</td>
                   <td className="px-4 py-2 tabular-nums">{c.orderCount}</td>
-                  <td className="px-4 py-2 text-xs text-neutral-500">
+                  <td className="px-4 py-2 text-xs text-fg-secondary">
                     {new Date(c.createdAt).toLocaleDateString()}
                   </td>
                 </tr>
@@ -108,9 +108,9 @@ export function AuditPage() {
     <>
       <PageHeader title="Audit log" description="Every administrative change, newest first." />
       {q.isError && <ErrorState error={q.error} retry={() => q.refetch()} />}
-      <div className="overflow-x-auto rounded-xl border bg-white">
+      <div className="overflow-x-auto rounded-lg border border-line bg-surface">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+          <thead className="bg-canvas text-left text-xs text-fg-secondary">
             <tr>
               <th className="px-4 py-2">When</th>
               <th className="px-4 py-2">Actor</th>
@@ -122,19 +122,19 @@ export function AuditPage() {
           <tbody className="divide-y align-top">
             {q.data?.data.map((a) => (
               <tr key={a.id}>
-                <td className="px-4 py-2 text-xs whitespace-nowrap text-neutral-500">
+                <td className="px-4 py-2 text-xs whitespace-nowrap text-fg-secondary">
                   {new Date(a.createdAt).toLocaleString()}
                 </td>
                 <td className="px-4 py-2 text-xs">{a.actor?.email ?? "system"}</td>
                 <td className="px-4 py-2">
-                  <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs">{a.action}</code>
+                  <code className="rounded bg-canvas px-1.5 py-0.5 text-xs">{a.action}</code>
                 </td>
-                <td className="px-4 py-2 text-xs text-neutral-600">
+                <td className="px-4 py-2 text-xs text-fg-secondary">
                   {a.entityType}
-                  <div className="text-neutral-400">{a.entityId}</div>
+                  <div className="text-fg-tertiary">{a.entityId}</div>
                 </td>
                 <td className="max-w-sm px-4 py-2">
-                  <pre className="max-h-24 overflow-auto text-[11px] whitespace-pre-wrap text-neutral-500">
+                  <pre className="max-h-24 overflow-auto text-[11px] whitespace-pre-wrap text-fg-secondary">
                     {a.metadata ? JSON.stringify(a.metadata) : ""}
                   </pre>
                 </td>
@@ -163,7 +163,7 @@ export function Pager({
       <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         Previous
       </Button>
-      <span className="text-neutral-500">
+      <span className="text-fg-secondary">
         {page} / {totalPages}
       </span>
       <Button

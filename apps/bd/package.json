@@ -15,18 +15,23 @@
     "db:seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "generate:hoodie": "tsx scripts/generate-hoodie.ts",
-    "prepare:model": "tsx scripts/prepare-model.ts"
+    "prepare:model": "tsx scripts/prepare-model.ts",
+    "models:sync": "tsx --env-file-if-exists=.env scripts/models-sync.ts",
+    "storage:push": "tsx --env-file-if-exists=.env scripts/storage-push.ts",
+    "storage:gc": "tsx --env-file-if-exists=.env scripts/storage-gc.ts"
   },
   "prisma": {
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3",
     "@gltf-transform/core": "^4",
     "@gltf-transform/extensions": "^4",
     "@gltf-transform/functions": "^4",
     "@prisma/client": "^6",
     "@ums/shared": "workspace:^",
     "bcrypt": "^6.0.0",
+    "cloudinary": "^2",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "draco3dgltf": "^1.5.9",

@@ -18,6 +18,7 @@ import { toModelDto } from "../models/models.service";
 import {
   buildFromDraft,
   draftInclude,
+  readAnchors,
   readLimits,
   readTools,
   resolveAssetUrls,
@@ -46,6 +47,7 @@ const toRegionDto = (r: Prisma.PlacementRegionGetPayload<object>): RegionDto => 
   allowedTypes: r.allowedTypes.filter((t): t is "logo" | "text" => t === "logo" || t === "text"),
   maxElements: r.maxElements,
   sortOrder: r.sortOrder,
+  anchors: readAnchors(r.anchors),
 });
 
 async function loadDraft(productId: string) {
@@ -221,6 +223,7 @@ const regionData = (input: RegionInput) => ({
   allowedTypes: input.allowedTypes,
   maxElements: input.maxElements,
   sortOrder: input.sortOrder,
+  anchors: input.anchors.map((a) => ({ ...a, widthCm: a.widthCm ?? null })),
 });
 
 export async function createRegion(req: Request, productId: string, input: RegionInput) {
@@ -278,43 +281,50 @@ export async function check(productId: string): Promise<PublishCheck & { upToDat
  * pick it up on their next request (the public endpoint is ETag-revalidated, not cached).
  */
 export async function publish(req: Request, productId: string): Promise<ProductConfiguration> {
-  return prisma.$transaction(
-    async (tx) => {
-      // Serialise concurrent publishes of the same product.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${productId}))`;
-      const p = await tx.product.findFirst({
-        where: { id: productId, deletedAt: null },
-        include: { ...draftInclude, releases: { orderBy: { version: "desc" }, take: 1 } },
-      });
-      if (!p) throw AppError.notFound("Product");
-      const { configuration, errors, warnings } = buildFromDraft(p);
-      if (errors.length)
-        throw AppError.unprocessable("Configuration cannot be published", { errors, warnings });
-      const latest = p.releases[0];
-      if (latest && snapshotsEqual(configuration, latest.snapshot))
-        throw AppError.conflict(`No changes since version ${latest.version}`);
+  return prisma.$transaction((tx) => publishInTx(tx, req, productId));
+}
 
-      const version = (latest?.version ?? 0) + 1;
-      const publishedAt = new Date();
-      const snapshot: ProductConfiguration = {
-        ...configuration,
-        version,
-        publishedAt: publishedAt.toISOString(),
-      };
-      await tx.configurationRelease.create({
-        data: {
-          productId,
-          version,
-          publishedAt,
-          snapshot: snapshot as unknown as Prisma.InputJsonValue,
-          publishedById: req.user?.id ?? null,
-        },
-      });
-      await audit(req, "customization.publish", "Product", productId, { version, warnings }, tx);
-      return resolveAssetUrls(snapshot);
+/**
+ * The publish step on a caller's transaction, so "go live" can release the configuration and
+ * publish the product atomically. Throws 422 when the draft has errors, 409 when unchanged.
+ */
+export async function publishInTx(
+  tx: Db,
+  req: Request,
+  productId: string,
+): Promise<ProductConfiguration> {
+  // Serialise concurrent publishes of the same product.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${productId}))`;
+  const p = await tx.product.findFirst({
+    where: { id: productId, deletedAt: null },
+    include: { ...draftInclude, releases: { orderBy: { version: "desc" }, take: 1 } },
+  });
+  if (!p) throw AppError.notFound("Product");
+  const { configuration, errors, warnings } = buildFromDraft(p);
+  if (errors.length)
+    throw AppError.unprocessable("Configuration cannot be published", { errors, warnings });
+  const latest = p.releases[0];
+  if (latest && snapshotsEqual(configuration, latest.snapshot))
+    throw AppError.conflict(`No changes since version ${latest.version}`);
+
+  const version = (latest?.version ?? 0) + 1;
+  const publishedAt = new Date();
+  const snapshot: ProductConfiguration = {
+    ...configuration,
+    version,
+    publishedAt: publishedAt.toISOString(),
+  };
+  await tx.configurationRelease.create({
+    data: {
+      productId,
+      version,
+      publishedAt,
+      snapshot: snapshot as unknown as Prisma.InputJsonValue,
+      publishedById: req.user?.id ?? null,
     },
-    { timeout: 15_000 },
-  );
+  });
+  await audit(req, "customization.publish", "Product", productId, { version, warnings }, tx);
+  return resolveAssetUrls(snapshot);
 }
 
 /**
@@ -342,6 +352,67 @@ export async function republishLive(req: Request, productIds: string[]): Promise
     }
   }
   return result;
+}
+
+/* Templates ----------------------------------------------------------------------------------- */
+
+/**
+ * Copies one product's draft customisation (model, tools, limits, zones, placement regions,
+ * logo/font/colour assignments) onto another, on the caller's transaction. Used when a new
+ * product is created "like" an existing one, so the 3D setup is not rebuilt by hand.
+ */
+export async function copyCustomizationInTx(tx: Db, fromProductId: string, toProductId: string) {
+  const src = await tx.product.findFirst({
+    where: { id: fromProductId, deletedAt: null },
+    include: {
+      customization: true,
+      zones: { include: { colors: true } },
+      regions: true,
+      logos: true,
+      fonts: true,
+      colors: true,
+    },
+  });
+  if (!src) throw AppError.badRequest("Template product does not exist");
+  const data = {
+    modelId: src.customization?.modelId ?? null,
+    tools: readTools(src.customization?.tools) as unknown as Prisma.InputJsonValue,
+    limits: readLimits(src.customization?.limits) as unknown as Prisma.InputJsonValue,
+  };
+  await tx.customizationConfig.upsert({
+    where: { productId: toProductId },
+    create: { productId: toProductId, ...data },
+    update: data,
+  });
+  for (const z of src.zones)
+    await tx.productZone.create({
+      data: {
+        productId: toProductId,
+        key: z.key,
+        label: z.label,
+        meshNames: z.meshNames,
+        defaultColorId: z.defaultColorId,
+        sortOrder: z.sortOrder,
+        colors: { create: z.colors.map((c) => ({ colorId: c.colorId, sortOrder: c.sortOrder })) },
+      },
+    });
+  await tx.placementRegion.createMany({
+    data: src.regions.map(({ id: _id, productId: _p, createdAt: _c, updatedAt: _u, ...r }) => ({
+      ...r,
+      anchors: readAnchors(r.anchors),
+      productId: toProductId,
+    })),
+  });
+  const productId = toProductId;
+  await tx.productLogo.createMany({
+    data: src.logos.map(({ logoId, sortOrder }) => ({ productId, logoId, sortOrder })),
+  });
+  await tx.productFont.createMany({
+    data: src.fonts.map(({ fontId, sortOrder }) => ({ productId, fontId, sortOrder })),
+  });
+  await tx.productColor.createMany({
+    data: src.colors.map(({ colorId, sortOrder }) => ({ productId, colorId, sortOrder })),
+  });
 }
 
 /* Helpers ------------------------------------------------------------------------------------- */

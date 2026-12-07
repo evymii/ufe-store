@@ -57,7 +57,7 @@ function FontRow({
 }) {
   const family = useFontPreview(font);
   return (
-    <div className="flex items-center gap-4 rounded-xl border bg-white p-4">
+    <div className="flex items-center gap-4 rounded-lg border border-line bg-surface p-4">
       <div className="min-w-0 flex-1">
         <p
           className="truncate text-2xl"
@@ -65,8 +65,8 @@ function FontRow({
         >
           Northbridge 1891 — Class of ’27
         </p>
-        <p className="mt-1 text-xs text-neutral-500">
-          <span className="font-medium text-neutral-800">{font.displayName}</span> · {font.family}{" "}
+        <p className="mt-1 text-xs text-fg-secondary">
+          <span className="font-medium text-fg">{font.displayName}</span> · {font.family}{" "}
           {font.weight}
           {font.style === "italic" ? " italic" : ""} · {fmtBytes(font.asset.sizeBytes)}
           {font.licenseNote ? ` · ${font.licenseNote}` : ""}

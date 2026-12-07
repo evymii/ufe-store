@@ -2,13 +2,19 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, Minus, Plus, ShoppingBag, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, MapPin, Shirt, ShoppingBag, Trash2 } from "lucide-react";
 import { formatMoney, MAX_LINE_QUANTITY, type QuoteDto } from "@ums/shared";
+import { t } from "@/i18n";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Stepper } from "@/components/ui/stepper";
 import { cn } from "@/lib/utils";
+import { routes } from "@/lib/routes";
 import { ordersApi } from "@/lib/api/endpoints";
 import { toCartInput, useCart, useCartHydrated, type CartLine } from "./cart-store";
+import { groupCartLines, type LineGroup } from "./groups";
+
+const C = t.cart;
 
 /** Server-priced quote for the current cart; refetches whenever the cart changes. */
 export function useQuote() {
@@ -31,70 +37,121 @@ export function CartPage() {
 
   if (!hydrated)
     return (
-      <div className="mx-auto max-w-5xl space-y-4 px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-6xl space-y-4 px-4 py-10 sm:px-6">
         <Skeleton className="h-10 w-40" />
-        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-40 w-full" />
       </div>
     );
 
   if (!lines.length)
     return (
       <div className="mx-auto max-w-xl px-4 py-24 text-center">
-        <ShoppingBag className="mx-auto size-10 text-neutral-300" />
-        <h1 className="mt-4 text-2xl font-semibold">Your cart is empty</h1>
-        <p className="mt-2 text-sm text-neutral-500">
-          Pick a garment, customise it in 3D, and add it here.
-        </p>
-        <Link href="/shop" className={cn(buttonVariants(), "mt-6")}>
-          Browse the shop
-        </Link>
+        <ShoppingBag className="mx-auto size-10 text-fg-tertiary" aria-hidden />
+        <h1 className="type-heading-m mt-4">{C.empty}</h1>
+        <p className="type-body-m mt-2 text-fg-secondary">{C.emptyBody}</p>
+        <div className="mt-6 flex justify-center gap-2">
+          <Link href={routes.studio()} className={buttonVariants()}>
+            {t.common.startDesign}
+          </Link>
+          <Link href={routes.shop()} className={buttonVariants({ variant: "outline" })}>
+            {C.browse}
+          </Link>
+        </div>
       </div>
     );
 
-  const q = quote.data;
-  // Only trust a quote that matches the current number of lines.
-  const fresh = q && q.lines.length === lines.length ? q : undefined;
+  // Quote lines follow cart order; ignore a stale quote while the cart is changing.
+  const q = quote.data && quote.data.lines.length === lines.length ? quote.data : undefined;
+  const pieces = lines.reduce((n, l) => n + l.quantity, 0);
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_340px]">
-      <div>
-        <h1 className="mb-6 text-3xl font-semibold tracking-tight">Cart</h1>
-        <ul className="divide-y rounded-2xl border">
-          {lines.map((line, i) => (
-            <CartRow key={line.id} line={line} quoteLine={fresh?.lines[i]} />
+    <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_360px]">
+      <section className="space-y-6">
+        <h1 className="type-display-m">
+          {C.title} <span className="text-fg-tertiary">· {C.pieces(pieces)}</span>
+        </h1>
+        <ul className="space-y-4">
+          {groupCartLines(lines).map((g) => (
+            <CartGroup key={g.key} group={g} quote={q} />
           ))}
         </ul>
-        {quote.isError && (
-          <p className="mt-4 text-sm text-red-600">
-            Couldn’t check prices and stock right now.{" "}
-            <button className="underline" onClick={() => quote.refetch()}>
-              Try again
-            </button>
-          </p>
-        )}
-      </div>
-      <aside className="h-fit space-y-4 rounded-2xl border p-5 lg:sticky lg:top-24">
-        <h2 className="font-medium">Summary</h2>
-        <Totals quote={fresh} loading={!fresh} />
+      </section>
+
+      <aside className="h-fit space-y-5 rounded-2xl border border-line bg-surface p-6 lg:sticky lg:top-24">
+        <h2 className="type-heading-s">{C.summary}</h2>
+        <Totals quote={q} loading={!q} />
+        <p className="type-body-s flex items-start gap-2 text-fg-secondary">
+          <MapPin className="mt-0.5 size-4 shrink-0" /> {C.pickup}
+        </p>
+        {q && !q.ok && <p className="type-body-s text-danger">{C.fixFirst}</p>}
         <Link
-          href="/checkout"
-          aria-disabled={!fresh?.ok}
+          href={routes.checkout()}
+          aria-disabled={!q?.ok}
           className={cn(
             buttonVariants({ size: "lg" }),
-            "h-11 w-full",
-            !fresh?.ok && "pointer-events-none opacity-50",
+            "w-full",
+            !q?.ok && "pointer-events-none opacity-50",
           )}
         >
-          Checkout
+          {C.checkout}
         </Link>
-        {fresh && !fresh.ok && (
-          <p className="text-xs text-red-600">Fix the highlighted items to continue.</p>
-        )}
-        <p className="text-xs text-neutral-500">
-          No account needed — you’ll enter your details next.
-        </p>
       </aside>
     </div>
+  );
+}
+
+function Thumb({ line }: { line: CartLine }) {
+  const src = line.previewUrl ?? line.imageUrl;
+  return (
+    <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-canvas">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="size-full object-cover" />
+      ) : (
+        <Shirt className="size-8 text-fg-tertiary" aria-hidden />
+      )}
+    </div>
+  );
+}
+
+function CartGroup({ group, quote }: { group: LineGroup<CartLine>; quote?: QuoteDto }) {
+  const first = group.lines[0]!.line;
+  const total = group.lines.reduce(
+    (sum, { line, index }) =>
+      sum + (quote?.lines[index]?.lineTotal ?? line.unitPrice * line.quantity),
+    0,
+  );
+  return (
+    <li className="rounded-2xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex gap-4">
+        <Thumb line={first} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <Link
+                href={routes.product(first.slug)}
+                className="type-label-l block truncate hover:underline"
+              >
+                {first.name}
+              </Link>
+              {group.designed && (
+                <p className="type-body-s text-fg-brand">
+                  {first.designName ? C.designNamed(first.designName) : C.customDesign}
+                </p>
+              )}
+            </div>
+            <p className="type-label-l shrink-0 tabular-nums">
+              {formatMoney(total, first.currency)}
+            </p>
+          </div>
+          <ul className="mt-3 divide-y divide-line">
+            {group.lines.map(({ line, index }) => (
+              <CartRow key={line.id} line={line} quoteLine={quote?.lines[index]} />
+            ))}
+          </ul>
+        </div>
+      </div>
+    </li>
   );
 }
 
@@ -103,72 +160,38 @@ function CartRow({ line, quoteLine }: { line: CartLine; quoteLine?: QuoteDto["li
   const max = Math.max(1, Math.min(MAX_LINE_QUANTITY, quoteLine?.available ?? MAX_LINE_QUANTITY));
   const unit = quoteLine?.unitPrice ?? line.unitPrice;
   return (
-    <li className="flex gap-4 p-4">
-      <div className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#efeeea]">
-        {line.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={line.imageUrl} alt="" className="size-full object-cover" />
-        ) : (
-          <span className="text-sm font-semibold text-neutral-400">NU</span>
-        )}
+    <li className="space-y-1 py-2.5 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="type-body-m min-w-20">{C.size(line.size)}</span>
+        <Stepper
+          className="w-36"
+          value={line.quantity}
+          min={1}
+          max={max}
+          step={1}
+          editable
+          format={() => C.quantity(line.size)}
+          onChange={(n) => setQuantity(line.id, n)}
+          decreaseLabel={t.editor.inspector.decrease(C.quantity(line.size))}
+          increaseLabel={t.editor.inspector.increase(C.quantity(line.size))}
+        />
+        <span className="type-body-s ml-auto text-fg-secondary tabular-nums">
+          {formatMoney(unit * line.quantity, line.currency)}
+        </span>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={C.removeLine(line.name, line.size)}
+          onClick={() => remove(line.id)}
+        >
+          <Trash2 />
+        </Button>
       </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <Link href={`/products/${line.slug}`} className="font-medium hover:underline">
-              {line.name}
-            </Link>
-            <p className="text-sm text-neutral-500">Size {line.size}</p>
-            {line.design && (
-              <p className="mt-0.5 flex items-center gap-1 text-xs text-violet-700">
-                <Sparkles className="size-3" /> Custom design
-                {line.designName ? ` · ${line.designName}` : ""}
-              </p>
-            )}
-          </div>
-          <p className="shrink-0 text-sm font-medium tabular-nums">
-            {formatMoney(unit * line.quantity, line.currency)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 pt-1">
-          <div className="flex items-center rounded-lg border">
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label="Decrease quantity"
-              disabled={line.quantity <= 1}
-              onClick={() => setQuantity(line.id, line.quantity - 1)}
-            >
-              <Minus />
-            </Button>
-            <span className="w-8 text-center text-sm tabular-nums" aria-live="polite">
-              {line.quantity}
-            </span>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label="Increase quantity"
-              disabled={line.quantity >= max}
-              onClick={() => setQuantity(line.id, line.quantity + 1)}
-            >
-              <Plus />
-            </Button>
-          </div>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-neutral-500"
-            onClick={() => remove(line.id)}
-          >
-            <Trash2 /> Remove
-          </Button>
-        </div>
-        {quoteLine?.problem && (
-          <p className="flex items-center gap-1.5 text-xs text-red-600">
-            <AlertCircle className="size-3.5" /> {quoteLine.problem}
-          </p>
-        )}
-      </div>
+      {quoteLine?.problem && (
+        <p className="type-body-s flex items-center gap-1.5 text-danger">
+          <AlertCircle className="size-4 shrink-0" /> {quoteLine.problem}
+        </p>
+      )}
     </li>
   );
 }
@@ -176,7 +199,7 @@ function CartRow({ line, quoteLine }: { line: CartLine; quoteLine?: QuoteDto["li
 export function Totals({ quote, loading }: { quote?: QuoteDto; loading?: boolean }) {
   if (loading || !quote)
     return (
-      <div className="space-y-2">
+      <div className="space-y-2" aria-label={C.checking}>
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-6 w-full" />
@@ -184,24 +207,22 @@ export function Totals({ quote, loading }: { quote?: QuoteDto; loading?: boolean
     );
   const m = (v: number) => formatMoney(v, quote.currency);
   return (
-    <dl className="space-y-1.5 text-sm">
+    <dl className="type-body-m space-y-1.5">
       <div className="flex justify-between">
-        <dt className="text-neutral-500">Subtotal</dt>
+        <dt className="text-fg-secondary">{C.subtotal}</dt>
         <dd className="tabular-nums">{m(quote.subtotal)}</dd>
-      </div>
-      <div className="flex justify-between">
-        <dt className="text-neutral-500">Shipping</dt>
-        <dd className="tabular-nums">{quote.shipping ? m(quote.shipping) : "Free"}</dd>
       </div>
       {quote.tax > 0 && (
         <div className="flex justify-between">
-          <dt className="text-neutral-500">Tax</dt>
+          <dt className="text-fg-secondary">{C.tax}</dt>
           <dd className="tabular-nums">{m(quote.tax)}</dd>
         </div>
       )}
-      <div className="flex justify-between border-t pt-2 text-base font-semibold">
-        <dt>Total</dt>
-        <dd className="tabular-nums">{m(quote.total)}</dd>
+      <div className="flex justify-between border-t border-line pt-2">
+        <dt className="type-label-l">{C.total}</dt>
+        <dd className="type-heading-m tabular-nums" data-testid="cart-total">
+          {m(quote.total)}
+        </dd>
       </div>
     </dl>
   );

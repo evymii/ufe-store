@@ -5,15 +5,18 @@ import {
   cameraPresetsSchema,
   type CameraPresets,
   type ModelUpdateInput,
+  type ModelOptimizationReport,
   type ModelValidationReport,
   type ProductModelDto,
 } from "@ums/shared";
+import { createHash } from "node:crypto";
 import { prisma } from "../../config/prisma";
-import { storage } from "../../storage/storage";
+import { archive, storage } from "../../storage/storage";
 import { AppError } from "../../utils/errors";
 import { audit } from "../audit/audit.service";
-import { storeAsset, toAssetDto } from "../assets/asset.service";
+import { detectFile, storeAsset, toAssetDto } from "../assets/asset.service";
 import { validateGlb } from "./model-validator";
+import { optimizeGlb } from "./model-optimizer";
 
 const include = {
   asset: true,
@@ -27,6 +30,8 @@ export const toModelDto = (m: ModelRow): ProductModelDto => ({
   version: m.version,
   status: m.status,
   asset: toAssetDto(m.asset),
+  optimization: (m.optimization as ModelOptimizationReport | null) ?? null,
+  hasMaster: !!m.masterKey,
   meshNames: m.meshNames,
   validation: (m.validation as ModelValidationReport | null) ?? null,
   cameraPresets: parsePresets(m.cameraPresets),
@@ -59,6 +64,11 @@ export function presetsFromBounds(report: ModelValidationReport): CameraPresets 
   return { front: at(0, d), back: at(0, -d), left: at(-d, 0), right: at(d, 0) };
 }
 
+/** Who is acting: an admin request, or a maintenance script (no user). */
+type Actor = Pick<Request, "user" | "ip">;
+/** An uploaded GLB: a multer file, or one read from disk by a script. */
+type GlbFile = Pick<Express.Multer.File, "buffer" | "originalname">;
+
 const statusFrom = (report: ModelValidationReport): "VALID" | "INVALID" =>
   report.ok ? "VALID" : "INVALID";
 
@@ -75,18 +85,62 @@ export async function get(id: string) {
   return toModelDto(await getOrThrow(id));
 }
 
-export async function create(req: Request, file: Express.Multer.File, name: string) {
+const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
+
+/**
+ * Optimises an uploaded GLB (model-optimizer.ts), archives the lossless master and stores the
+ * web copy as the model's public asset. Validation runs on the web copy — what customers load.
+ */
+async function ingest(req: Actor, file: GlbFile) {
+  detectFile("MODEL", file.buffer); // content check before the (slow) optimisation
+  let optimized;
+  try {
+    optimized = await optimizeGlb(new Uint8Array(file.buffer), storage.maxBytes ?? null);
+  } catch (error) {
+    throw AppError.unprocessable(`The GLB could not be read: ${(error as Error).message}`);
+  }
+  const { master, web, report } = optimized;
+  if (storage.maxBytes && web.byteLength > storage.maxBytes)
+    throw AppError.unprocessable(
+      `Even optimised for the web this model is ${mb(web.byteLength)}; the storage plan accepts ` +
+        `${mb(storage.maxBytes)} per file. Export it with fewer or smaller textures.`,
+    );
+
+  let masterKey: string | null = null;
+  if (archive) {
+    const masterSum = createHash("sha256").update(master).digest("hex");
+    masterKey = `models/${masterSum.slice(0, 2)}/${masterSum}.glb`;
+    if (!(await archive.exists(masterKey)))
+      await archive.put(masterKey, Buffer.from(master), "model/gltf-binary");
+  }
+
   const asset = await storeAsset({
     kind: "MODEL",
-    buffer: file.buffer,
+    buffer: Buffer.from(web),
     originalName: file.originalname,
     userId: req.user?.id,
   });
-  const report = await validateGlb(file.buffer);
+  const validation = await validateGlb(web);
+  return {
+    asset,
+    validation,
+    fields: {
+      masterKey,
+      masterBytes: masterKey ? master.byteLength : null,
+      optimization: report as unknown as Prisma.InputJsonValue,
+    },
+  };
+}
+
+/** `publicSource`: the apps/fd/public folder the file comes from (`pnpm models:sync`). */
+export async function create(req: Actor, file: GlbFile, name: string, publicSource?: string) {
+  const { asset, validation: report, fields } = await ingest(req, file);
   const row = await prisma.productModel.create({
     data: {
       name,
+      publicSource,
       assetId: asset.id,
+      ...fields,
       status: statusFrom(report),
       meshNames: report.meshes.map((m) => m.name),
       validation: report as unknown as Prisma.InputJsonValue,
@@ -96,26 +150,23 @@ export async function create(req: Request, file: Express.Multer.File, name: stri
   });
   await audit(req, "model.create", "ProductModel", row.id, {
     name,
+    publicSource,
     assetId: asset.id,
+    masterKey: fields.masterKey,
     ok: report.ok,
   });
   return toModelDto(row);
 }
 
 /** Uploading a new file bumps the model version; the previous asset is retained. */
-export async function replaceFile(req: Request, id: string, file: Express.Multer.File) {
+export async function replaceFile(req: Actor, id: string, file: GlbFile) {
   const existing = await getOrThrow(id);
-  const asset = await storeAsset({
-    kind: "MODEL",
-    buffer: file.buffer,
-    originalName: file.originalname,
-    userId: req.user?.id,
-  });
-  const report = await validateGlb(file.buffer);
+  const { asset, validation: report, fields } = await ingest(req, file);
   const row = await prisma.productModel.update({
     where: { id },
     data: {
       assetId: asset.id,
+      ...fields,
       version: existing.version + 1,
       status: statusFrom(report),
       meshNames: report.meshes.map((m) => m.name),
@@ -132,6 +183,14 @@ export async function replaceFile(req: Request, id: string, file: Express.Multer
     ok: report.ok,
   });
   return toModelDto(row);
+}
+
+/** The archived lossless master of the model's current file. */
+export async function master(id: string) {
+  const row = await getOrThrow(id);
+  if (!row.masterKey || !archive) throw AppError.notFound("Master file");
+  const base = row.asset.originalName.replace(/\.glb$/i, "").replace(/[^\w.-]+/g, "-") || "model";
+  return { body: await archive.get(row.masterKey), fileName: `${base}-master-v${row.version}.glb` };
 }
 
 export async function revalidate(req: Request, id: string) {
@@ -157,7 +216,7 @@ export async function update(req: Request, id: string, input: ModelUpdateInput) 
   return toModelDto(row);
 }
 
-export async function remove(req: Request, id: string) {
+export async function remove(req: Actor, id: string) {
   const existing = await getOrThrow(id);
   if (existing._count.configs > 0)
     throw AppError.conflict("Model is assigned to products; unassign it before deleting");

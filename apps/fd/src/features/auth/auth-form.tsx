@@ -174,7 +174,7 @@ export function AuthCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-dvh place-items-center bg-[#f3f2ef] px-4">
+    <div className="grid min-h-dvh place-items-center bg-canvas px-4">
       <div className="w-full max-w-sm space-y-6 rounded-3xl bg-white p-8 shadow-sm">
         <Link
           href="/"

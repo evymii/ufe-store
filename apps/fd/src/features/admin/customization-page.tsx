@@ -10,13 +10,15 @@ import {
   ExternalLink,
   Pencil,
   Plus,
-  Rocket,
   Trash2,
   XCircle,
 } from "lucide-react";
 import {
   EDITOR_TOOLS,
+  isUvInRegion,
+  MAX_ANCHORS_PER_REGION,
   type AdminCustomizationDto,
+  type ConfiguredAnchor,
   type CustomizationInput,
   type CustomizationLimits,
   type ElementType,
@@ -38,12 +40,22 @@ import {
 } from "@/components/ui/dialog";
 import { adminApi, type AdminColor } from "@/lib/api/endpoints";
 import { cn } from "@/lib/utils";
-import { ErrorState, NativeSelect, PageHeader, StatusBadge, useAdminMutation } from "./common";
-import type { RegionOverlay } from "./model-viewer";
+import { routes } from "@/lib/routes";
+import {
+  ErrorState,
+  LoadingState,
+  NativeSelect,
+  Panel,
+  StatusBadge,
+  useAdminMutation,
+} from "./common";
+import { readinessKey } from "./product-parts";
+import { ProductWorkspaceHeader, productQueryKeys } from "./product-workspace";
+import type { RegionOverlay, UvMarker } from "./model-viewer";
 
 const ModelViewer = dynamic(() => import("./model-viewer").then((m) => m.ModelViewer), {
   ssr: false,
-  loading: () => <div className="h-full animate-pulse rounded-xl bg-neutral-100" />,
+  loading: () => <div className="h-full animate-pulse rounded-xl bg-canvas" />,
 });
 
 const REGION_COLORS = ["#4F8CFF", "#F59E0B", "#10B981", "#EC4899", "#8B5CF6", "#06B6D4"];
@@ -65,8 +77,7 @@ export function CustomizationPage({ productId }: { productId: string }) {
   const [focus, setFocus] = useState<{ meshes: string[]; region?: string } | null>(null);
 
   if (draft.isError) return <ErrorState error={draft.error} retry={() => draft.refetch()} />;
-  if (!draft.data || !product.data || !colors.data)
-    return <p className="text-sm text-neutral-500">Loading…</p>;
+  if (!draft.data || !product.data || !colors.data) return <LoadingState />;
   const d = draft.data;
 
   // Preview: zone default colours + region overlays.
@@ -87,29 +98,19 @@ export function CustomizationPage({ productId }: { productId: string }) {
 
   return (
     <>
-      <PageHeader
-        title={`Customisation · ${product.data.name}`}
-        description="Edit the draft below, then publish. Customers keep seeing the last published version until you publish again."
-        actions={
-          <>
-            <Link
-              href={`/admin/products/${productId}`}
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              Product details
-            </Link>
-            {product.data.status === "PUBLISHED" && d.releases.length > 0 && (
-              <Link
-                href={`/editor/${product.data.slug}`}
-                target="_blank"
-                className={buttonVariants({ variant: "outline", size: "sm" })}
-              >
-                <ExternalLink /> Open live editor
-              </Link>
-            )}
-          </>
-        }
-      />
+      <ProductWorkspaceHeader product={product.data} tab="customize" />
+      {product.data.status === "PUBLISHED" && d.releases.length > 0 && (
+        <p className="type-body-s -mt-2 mb-5 text-fg-secondary">
+          Edits here are a draft until you press Publish.{" "}
+          <Link
+            href={routes.editor(product.data.slug)}
+            target="_blank"
+            className="inline-flex items-center gap-1 text-fg-brand hover:underline"
+          >
+            Open the live editor <ExternalLink className="size-3.5" />
+          </Link>
+        </p>
+      )}
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
         <div className="space-y-6">
           <ModelSection key={JSON.stringify(d.limits)} draft={d} productId={productId} />
@@ -128,13 +129,12 @@ export function CustomizationPage({ productId }: { productId: string }) {
                 showLabels
               />
             ) : (
-              <div className="grid h-full place-items-center rounded-xl border border-dashed text-sm text-neutral-500">
+              <div className="grid h-full place-items-center rounded-xl border border-dashed text-sm text-fg-secondary">
                 Assign a model to preview
               </div>
             )}
           </div>
           <PublishSection
-            productId={productId}
             draft={d}
             check={check.data}
             productPublished={product.data.status === "PUBLISHED"}
@@ -145,35 +145,10 @@ export function CustomizationPage({ productId }: { productId: string }) {
   );
 }
 
-function Card({
-  title,
-  description,
-  children,
-  action,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-xl border bg-white p-5">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
-          {description && <p className="mt-0.5 text-xs text-neutral-500">{description}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 const invalidations = (productId: string) => [
-  ["admin", "customization", productId],
-  ["admin", "product", productId],
-  ["admin", "products"],
+  ...productQueryKeys(productId),
+  readinessKey(productId),
+  ["admin", "customization", productId, "check"],
 ];
 
 function toInput(d: AdminCustomizationDto): CustomizationInput {
@@ -234,7 +209,7 @@ function ModelSection({ draft, productId }: { draft: AdminCustomizationDto; prod
     limits.textSizeCm.default <= limits.textSizeCm.max;
 
   return (
-    <Card title="Model, tools & limits">
+    <Panel title="Model, tools & limits">
       <div className="space-y-5">
         <div className="space-y-1.5">
           <Label htmlFor="cfg-model">3D model</Label>
@@ -261,7 +236,7 @@ function ModelSection({ draft, productId }: { draft: AdminCustomizationDto; prod
             </Link>
           </div>
           {draft.model && (
-            <p className="text-xs text-neutral-500">Meshes: {draft.model.meshNames.join(", ")}</p>
+            <p className="text-xs text-fg-secondary">Meshes: {draft.model.meshNames.join(", ")}</p>
           )}
         </div>
 
@@ -340,12 +315,12 @@ function ModelSection({ draft, productId }: { draft: AdminCustomizationDto; prod
               Save limits
             </Button>
             {!limitsValid && (
-              <span className="text-xs text-red-600">Each range needs min ≤ default ≤ max.</span>
+              <span className="text-xs text-danger">Each range needs min ≤ default ≤ max.</span>
             )}
           </div>
         </form>
       </div>
-    </Card>
+    </Panel>
   );
 }
 
@@ -370,9 +345,7 @@ function ToggleChip({
       aria-pressed={on}
       className={cn(
         "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition disabled:opacity-40",
-        on
-          ? "border-neutral-900 bg-neutral-900 text-white"
-          : "border-neutral-200 hover:border-neutral-400",
+        on ? "border-inverse bg-inverse text-fg-inverse" : "border-line hover:border-line-strong",
       )}
     >
       {children}
@@ -396,7 +369,7 @@ function AssignmentsSection({
     list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
   return (
-    <Card
+    <Panel
       title="Library assignments"
       description="Only published items reach customers; drafts are skipped at publish time with a warning."
     >
@@ -417,17 +390,17 @@ function AssignmentsSection({
                   className={cn(
                     "rounded-lg border p-2 text-left text-[11px]",
                     on
-                      ? "border-neutral-900 ring-1 ring-neutral-900"
-                      : "border-neutral-200 opacity-70 hover:opacity-100",
+                      ? "border-inverse ring-1 ring-inverse"
+                      : "border-line opacity-70 hover:opacity-100",
                   )}
                 >
-                  <div className="mb-1 grid h-14 place-items-center rounded bg-neutral-800 p-1.5">
+                  <div className="mb-1 grid h-14 place-items-center rounded bg-inverse p-1.5">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={l.asset.url} alt="" className="size-full object-contain" />
                   </div>
                   <span className="block truncate">{l.name}</span>
                   {l.status !== "PUBLISHED" && (
-                    <span className="text-amber-700">{l.status.toLowerCase()}</span>
+                    <span className="text-warning">{l.status.toLowerCase()}</span>
                   )}
                 </button>
               );
@@ -468,7 +441,7 @@ function AssignmentsSection({
                   }
                 >
                   <span
-                    className="size-3 rounded-full ring-1 ring-black/10"
+                    className="size-3 rounded-full ring-1 ring-fg/10"
                     style={{ backgroundColor: c.hex }}
                   />{" "}
                   {c.name}
@@ -477,7 +450,7 @@ function AssignmentsSection({
           </div>
         </div>
       </div>
-    </Card>
+    </Panel>
   );
 }
 
@@ -504,7 +477,7 @@ function ZonesSection({
   const uncovered = draft.model?.meshNames.filter((m) => !covered.has(m)) ?? [];
 
   return (
-    <Card
+    <Panel
       title="Colour zones"
       description="Garment sections customers can recolour. Each zone maps to one or more meshes in the model."
       action={
@@ -518,7 +491,7 @@ function ZonesSection({
         </Button>
       }
     >
-      {draft.zones.length === 0 && <p className="text-sm text-neutral-500">No zones yet.</p>}
+      {draft.zones.length === 0 && <p className="text-sm text-fg-secondary">No zones yet.</p>}
       <ul className="space-y-2">
         {draft.zones.map((z) => (
           <li
@@ -529,9 +502,9 @@ function ZonesSection({
           >
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">
-                {z.label} <code className="ml-1 text-[11px] text-neutral-400">{z.key}</code>
+                {z.label} <code className="ml-1 text-[11px] text-fg-tertiary">{z.key}</code>
               </p>
-              <p className="truncate text-xs text-neutral-500">{z.meshNames.join(", ")}</p>
+              <p className="truncate text-xs text-fg-secondary">{z.meshNames.join(", ")}</p>
             </div>
             <div className="flex -space-x-1">
               {z.colorIds.slice(0, 8).map((id) => (
@@ -539,8 +512,8 @@ function ZonesSection({
                   key={id}
                   title={colorById.get(id)?.name}
                   className={cn(
-                    "size-5 rounded-full border-2 border-white ring-1 ring-black/10",
-                    id === z.defaultColorId && "ring-2 ring-neutral-900",
+                    "size-5 rounded-full border-2 border-surface ring-1 ring-fg/10",
+                    id === z.defaultColorId && "ring-2 ring-inverse",
                   )}
                   style={{ backgroundColor: colorById.get(id)?.hex }}
                 />
@@ -566,7 +539,7 @@ function ZonesSection({
         ))}
       </ul>
       {uncovered.length > 0 && (
-        <p className="mt-3 text-xs text-neutral-500">
+        <p className="mt-3 text-xs text-fg-secondary">
           Meshes without a zone keep their original material: {uncovered.join(", ")}
         </p>
       )}
@@ -579,7 +552,7 @@ function ZonesSection({
           onClose={() => setEditing(null)}
         />
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -691,7 +664,7 @@ function ZoneDialog({
                     }
                   >
                     <span
-                      className="size-3 rounded-full ring-1 ring-black/10"
+                      className="size-3 rounded-full ring-1 ring-fg/10"
                       style={{ backgroundColor: c.hex }}
                     />{" "}
                     {c.name}
@@ -745,7 +718,7 @@ function RegionsSection({
     success: "Region deleted",
   });
   return (
-    <Card
+    <Panel
       title="Placement regions"
       description="Where logos and text may be placed, as rectangles in the target mesh’s UV space (0–1). Hover to preview on the model."
       action={
@@ -760,7 +733,7 @@ function RegionsSection({
       }
     >
       {draft.regions.length === 0 && (
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-fg-secondary">
           No regions — customers won’t be able to place logos or text.
         </p>
       )}
@@ -778,9 +751,9 @@ function RegionsSection({
             />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">
-                {r.label} <code className="ml-1 text-[11px] text-neutral-400">{r.key}</code>
+                {r.label} <code className="ml-1 text-[11px] text-fg-tertiary">{r.key}</code>
               </p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-fg-secondary">
                 {r.meshName} · u {r.uvMin[0]}–{r.uvMax[0]}, v {r.uvMin[1]}–{r.uvMax[1]} ·{" "}
                 {r.allowedTypes.join(" + ")} · max {r.maxElements}
               </p>
@@ -813,7 +786,7 @@ function RegionsSection({
           onClose={() => setEditing(null)}
         />
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -839,7 +812,11 @@ function RegionDialog({
     allowedTypes: region?.allowedTypes ?? ["logo", "text"],
     maxElements: region?.maxElements ?? 2,
     sortOrder: region?.sortOrder ?? 0,
+    anchors: region?.anchors ?? [],
   });
+  /** Index of the spot the next model click repositions (null = a click adds a spot). */
+  const [moving, setMoving] = useState<number | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
   const save = useAdminMutation(
     (input: RegionInput) =>
       region
@@ -855,7 +832,36 @@ function RegionDialog({
     [...form.uvMin, ...form.uvMax].every((v) => v >= 0 && v <= 1) &&
     form.uvMin[0] < form.uvMax[0] &&
     form.uvMin[1] < form.uvMax[1];
-  const valid = form.key && form.label && form.allowedTypes.length > 0 && uvValid;
+  const anchorsValid =
+    form.anchors.every((a) => a.label.trim() && isUvInRegion(a.uv, form)) &&
+    new Set(form.anchors.map((a) => a.key)).size === form.anchors.length;
+  const valid = form.key && form.label && form.allowedTypes.length > 0 && uvValid && anchorsValid;
+  const setAnchor = (i: number, patch: Partial<ConfiguredAnchor>) =>
+    setForm({ ...form, anchors: form.anchors.map((a, j) => (j === i ? { ...a, ...patch } : a)) });
+  const pickSpot = (meshName: string, raw: [number, number]) => {
+    const uv = raw.map((v) => Math.round(v * 1000) / 1000) as [number, number];
+    if (meshName !== form.meshName)
+      return setPickError(`Click on “${form.meshName}” — that was “${meshName}”.`);
+    if (!isUvInRegion(uv, form)) return setPickError("That point is outside the region.");
+    setPickError(null);
+    if (moving !== null) {
+      setAnchor(moving, { uv });
+      setMoving(null);
+      return;
+    }
+    if (form.anchors.length >= MAX_ANCHORS_PER_REGION)
+      return setPickError(`A region can have up to ${MAX_ANCHORS_PER_REGION} spots.`);
+    let n = form.anchors.length + 1;
+    while (form.anchors.some((a) => a.key === `spot${n}`)) n++;
+    setForm({
+      ...form,
+      anchors: [...form.anchors, { key: `spot${n}`, label: `Spot ${n}`, uv, widthCm: null }],
+    });
+  };
+  const markers = useMemo<UvMarker[]>(
+    () => form.anchors.map((a, i) => ({ meshName: form.meshName, uv: a.uv, active: i === moving })),
+    [form.anchors, form.meshName, moving],
+  );
   const setUv = (which: "uvMin" | "uvMax", idx: 0 | 1, v: number) => {
     const next = [...form[which]] as [number, number];
     next[idx] = Math.round(v * 1000) / 1000;
@@ -927,7 +933,7 @@ function RegionDialog({
                   <div key={`${which}${idx}`} className="space-y-1">
                     <Label className="text-xs">
                       {idx === 0 ? "U" : "V"} {which === "uvMin" ? "min" : "max"}{" "}
-                      <span className="tabular-nums text-neutral-400">
+                      <span className="tabular-nums text-fg-tertiary">
                         {form[which][idx].toFixed(3)}
                       </span>
                     </Label>
@@ -946,7 +952,7 @@ function RegionDialog({
               )}
             </div>
             {!uvValid && (
-              <p className="text-xs text-red-600">Min must be less than max, within 0–1.</p>
+              <p className="text-xs text-danger">Min must be less than max, within 0–1.</p>
             )}
             <Button
               type="button"
@@ -986,9 +992,72 @@ function RegionDialog({
                 />
               </div>
             </div>
+            <fieldset className="space-y-2 border-t border-line pt-4">
+              <legend className="text-sm font-medium">Quick placement spots</legend>
+              <p className="text-xs text-fg-secondary">
+                One-tap positions customers see, e.g. “Зүүн цээж” (left chest) at 9 cm. Click the
+                model to add a spot. Without spots the editor offers the region centre.
+              </p>
+              {form.anchors.map((a, i) => (
+                <div key={a.key} className="flex items-center gap-2">
+                  <Input
+                    aria-label={`Spot ${i + 1} label`}
+                    value={a.label}
+                    maxLength={40}
+                    onChange={(e) => setAnchor(i, { label: e.target.value })}
+                    className="h-8 flex-1"
+                  />
+                  <Input
+                    aria-label={`Spot ${i + 1} logo width (cm)`}
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={0.5}
+                    placeholder="cm"
+                    value={a.widthCm ?? ""}
+                    onChange={(e) =>
+                      setAnchor(i, { widthCm: e.target.value ? Number(e.target.value) : null })
+                    }
+                    className="h-8 w-20"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={moving === i ? "default" : "outline"}
+                    onClick={() => setMoving(moving === i ? null : i)}
+                  >
+                    {moving === i ? "Click model…" : "Move"}
+                  </Button>
+                  <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={`Delete spot ${a.label}`}
+                    onClick={() => {
+                      setMoving(null);
+                      setForm({ ...form, anchors: form.anchors.filter((_, j) => j !== i) });
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              ))}
+              {pickError && <p className="text-xs text-danger">{pickError}</p>}
+              {!anchorsValid && (
+                <p className="text-xs text-danger">
+                  Every spot needs a label and must lie inside the region.
+                </p>
+              )}
+            </fieldset>
           </form>
           <div className="h-80">
-            <ModelViewer url={modelUrl} highlight={[form.meshName]} regions={preview} />
+            <ModelViewer
+              url={modelUrl}
+              highlight={[form.meshName]}
+              regions={preview}
+              markers={markers}
+              onSurfacePick={pickSpot}
+            />
           </div>
         </div>
         <DialogFooter>
@@ -1007,44 +1076,38 @@ function RegionDialog({
 /* Publish ------------------------------------------------------------------------------------- */
 
 function PublishSection({
-  productId,
   draft,
   check,
   productPublished,
 }: {
-  productId: string;
   draft: AdminCustomizationDto;
   check?: { ok: boolean; errors: string[]; warnings: string[]; upToDate: boolean };
   productPublished: boolean;
 }) {
-  const publish = useAdminMutation(() => adminApi.publishCustomization(productId), {
-    invalidate: [...invalidations(productId), ["admin", "customization", productId, "check"]],
-    success: (c) => `Version ${c.version} published — live in the editor now`,
-  });
   const latest = draft.releases[0];
   return (
-    <section className="rounded-xl border bg-white p-5">
+    <section className="rounded-lg border border-line bg-surface p-5">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-sm font-semibold">Publish</h2>
         {latest ? <StatusBadge status="PUBLISHED" /> : <StatusBadge status="DRAFT" />}
       </div>
-      {!check && <p className="text-xs text-neutral-500">Checking…</p>}
+      {!check && <p className="text-xs text-fg-secondary">Checking…</p>}
       {check && (
         <div className="space-y-1.5">
           {check.errors.map((e) => (
-            <p key={e} className="flex gap-1.5 text-xs text-red-700">
+            <p key={e} className="flex gap-1.5 text-xs text-danger">
               <XCircle className="mt-0.5 size-3 shrink-0" />
               {e}
             </p>
           ))}
           {check.warnings.map((w) => (
-            <p key={w} className="flex gap-1.5 text-xs text-amber-700">
+            <p key={w} className="flex gap-1.5 text-xs text-warning">
               <AlertTriangle className="mt-0.5 size-3 shrink-0" />
               {w}
             </p>
           ))}
           {check.ok && (
-            <p className="flex gap-1.5 text-xs text-emerald-700">
+            <p className="flex gap-1.5 text-xs text-success">
               <CheckCircle2 className="mt-0.5 size-3 shrink-0" />
               Ready to publish{check.upToDate ? " — no changes since the live version" : ""}.
             </p>
@@ -1052,31 +1115,25 @@ function PublishSection({
         </div>
       )}
       {!productPublished && (
-        <p className="mt-3 text-xs text-amber-700">
+        <p className="mt-3 text-xs text-warning">
           The product itself is a draft; customers will see this configuration once the product is
           published.
         </p>
       )}
-      <Button
-        className="mt-4 w-full"
-        disabled={!check?.ok || check.upToDate || publish.isPending}
-        onClick={() => publish.mutate(undefined)}
-      >
-        <Rocket />{" "}
-        {publish.isPending
-          ? "Publishing…"
-          : latest
-            ? `Publish version ${latest.version + 1}`
-            : "Publish version 1"}
-      </Button>
+      {check?.ok && !check.upToDate && (
+        <p className="mt-3 text-xs text-fg-secondary">
+          Press <strong>Publish</strong> at the top to release this as version{" "}
+          {(latest?.version ?? 0) + 1}.
+        </p>
+      )}
       {draft.releases.length > 0 && (
         <div className="mt-5">
-          <h3 className="mb-2 text-xs font-medium text-neutral-500">Release history</h3>
+          <h3 className="mb-2 text-xs font-medium text-fg-secondary">Release history</h3>
           <ul className="space-y-1 text-xs">
             {draft.releases.slice(0, 8).map((r) => (
               <li key={r.version} className="flex justify-between">
                 <span className="font-medium">v{r.version}</span>
-                <span className="text-neutral-500">
+                <span className="text-fg-secondary">
                   {new Date(r.publishedAt).toLocaleString()} · {r.publishedBy ?? "system"}
                 </span>
               </li>

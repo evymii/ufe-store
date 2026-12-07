@@ -4,12 +4,44 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * UFE design tokens — source of truth is the Figma file "Pix — App design", frame "00 Foundations".
+ * Raw values live ONLY in :root below, named exactly as the Figma variables (color/bg/canvas →
+ * --ufe-bg-canvas). Everything else (Tailwind utilities, shadcn variables) references them.
+ *
+ * Spacing: the Figma scale (4 8 12 16 20 24 32 40 48 64 80 96 120) is Tailwind's default 4px
+ * scale — use p-1 … p-30, never arbitrary px values.
+ */
 @theme inline {
+  /* Type families (Oswald display, Inter text; both loaded with Mongolian Cyrillic). */
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-oswald);
+  --font-heading: var(--font-inter);
+  --font-mono: var(--font-geist-mono);
+
+  /* UFE colour utilities: bg-canvas, text-fg-secondary, border-line-strong, bg-brand, … */
+  --color-page: var(--ufe-bg-page);
+  --color-canvas: var(--ufe-bg-canvas);
+  --color-studio: var(--ufe-bg-studio);
+  --color-surface: var(--ufe-bg-surface);
+  --color-inverse: var(--ufe-bg-inverse);
+  --color-fg: var(--ufe-text-primary);
+  --color-fg-secondary: var(--ufe-text-secondary);
+  --color-fg-tertiary: var(--ufe-text-tertiary);
+  --color-fg-inverse: var(--ufe-text-inverse);
+  --color-fg-brand: var(--ufe-text-brand);
+  --color-line: var(--ufe-border-default);
+  --color-line-strong: var(--ufe-border-strong);
+  --color-brand: var(--ufe-brand-primary);
+  --color-brand-hover: var(--ufe-brand-primary-hover);
+  --color-brand-tint: var(--ufe-brand-tint);
+  --color-success: var(--ufe-status-success);
+  --color-warning: var(--ufe-status-warning);
+  --color-danger: var(--ufe-status-danger);
+
+  /* shadcn/ui semantic colours (values set in :root from the UFE tokens). */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,82 +71,71 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Radius (Figma: sm 6, md 10, lg 16, xl 24, full). */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  /* ── Figma variables: color/* ── */
+  --ufe-bg-page: #ffffff;
+  --ufe-bg-canvas: #f0f5fc;
+  --ufe-bg-surface: #ffffff;
+  --ufe-bg-muted: #dce9f9;
+  --ufe-bg-inverse: #0e1014;
+  /* Neutral photo-studio backdrop for product photography (Home close-up); product-owner pick,
+     not in Figma 00 Foundations. */
+  --ufe-bg-studio: #efefef;
+  --ufe-text-primary: #0e1014;
+  --ufe-text-secondary: #565c68;
+  --ufe-text-tertiary: #6a7180;
+  --ufe-text-inverse: #ffffff;
+  --ufe-text-brand: #1f3fa8;
+  --ufe-border-default: #e1e5ec;
+  --ufe-border-strong: #c5ccd8;
+  --ufe-brand-primary: #1f3fa8;
+  --ufe-brand-primary-hover: #17318a;
+  --ufe-brand-tint: #dce9f9;
+  --ufe-status-success: #1e7a4c;
+  --ufe-status-warning: #b26a00;
+  --ufe-status-danger: #c0392b;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  /* ── shadcn/ui mapping ── */
+  --radius: 0.625rem;
+  --background: var(--ufe-bg-page);
+  --foreground: var(--ufe-text-primary);
+  --card: var(--ufe-bg-surface);
+  --card-foreground: var(--ufe-text-primary);
+  --popover: var(--ufe-bg-surface);
+  --popover-foreground: var(--ufe-text-primary);
+  --primary: var(--ufe-brand-primary);
+  --primary-foreground: var(--ufe-text-inverse);
+  --secondary: var(--ufe-bg-muted);
+  --secondary-foreground: var(--ufe-text-primary);
+  --muted: var(--ufe-bg-muted);
+  --muted-foreground: var(--ufe-text-secondary);
+  --accent: var(--ufe-bg-canvas);
+  --accent-foreground: var(--ufe-text-primary);
+  --destructive: var(--ufe-status-danger);
+  --border: var(--ufe-border-default);
+  --input: var(--ufe-border-strong);
+  --ring: var(--ufe-brand-primary);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar: var(--ufe-bg-canvas);
+  --sidebar-foreground: var(--ufe-text-primary);
+  --sidebar-primary: var(--ufe-brand-primary);
+  --sidebar-primary-foreground: var(--ufe-text-inverse);
+  --sidebar-accent: var(--ufe-brand-tint);
+  --sidebar-accent-foreground: var(--ufe-text-primary);
+  --sidebar-border: var(--ufe-border-default);
+  --sidebar-ring: var(--ufe-brand-primary);
 }
 
 @layer base {
@@ -127,4 +148,136 @@
   html {
     @apply font-sans;
   }
+}
+
+/* ── Figma text styles (UFE/*). One class per style; combine with responsive variants. ── */
+@utility type-display-xl {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 5.5rem;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+@utility type-display-l {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 3.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+}
+@utility type-display-m {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 2.5rem;
+  line-height: 1.16;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+@utility type-display-s {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.5rem;
+  line-height: 1.24;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+@utility type-heading-m {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1.5rem;
+  line-height: 1.33;
+  letter-spacing: -0.01em;
+}
+@utility type-heading-s {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.44;
+  letter-spacing: -0.005em;
+}
+@utility type-body-l {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 1.125rem;
+  line-height: 1.56;
+}
+@utility type-body-m {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+@utility type-body-s {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+@utility type-label-l {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.25;
+}
+@utility type-label-m {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.43;
+}
+@utility type-label-s {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1.33;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Monospaced, widely tracked uppercase statement title (Home "Mission"). */
+@utility type-mono-title {
+  font-family: var(--font-mono);
+  font-weight: 300;
+  font-size: clamp(1.375rem, 1rem + 1.2vw, 2rem);
+  line-height: 1.6;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+/* Figma "UFE/Quote" (student quotes on dark). */
+@utility type-quote {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 1.375rem;
+  line-height: 1.45;
+}
+
+/* Brand → ink diagonal used by the hero video, the close-up and video cards (also their
+   placeholder until the real media is supplied). */
+/* Viewport height below the sticky site header (h-14, lg:h-18); pinned scroll scenes. */
+@utility h-below-header {
+  height: calc(100svh - --spacing(14));
+  @media (width >= 64rem) {
+    height: calc(100svh - --spacing(18));
+  }
+}
+
+/* Hero slide progress line: fills left → right (duration set per slide in hero.tsx). */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@utility bg-hero {
+  background-image: linear-gradient(
+    158deg,
+    var(--ufe-brand-primary) 14%,
+    var(--ufe-bg-inverse) 86%
+  );
 }

@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { colorInputSchema } from "@ums/shared";
+import { colorInputSchema, patchSchema } from "@ums/shared";
 import { parse } from "../../middleware/validate";
 import { created, noContent, ok } from "../../utils/http";
 import { idParam } from "../../utils/form";
@@ -9,7 +9,7 @@ export const list = async (_req: Request, res: Response) => ok(res, await servic
 export const create = async (req: Request, res: Response) =>
   created(res, await service.create(req, parse(colorInputSchema, req.body)));
 export const update = async (req: Request, res: Response) =>
-  ok(res, await service.update(req, idParam(req), parse(colorInputSchema.partial(), req.body)));
+  ok(res, await service.update(req, idParam(req), parse(patchSchema(colorInputSchema), req.body)));
 export const remove = async (req: Request, res: Response) => {
   await service.remove(req, idParam(req));
   noContent(res);

@@ -1,5 +1,10 @@
 import { Suspense } from "react";
-import { SiteFooter, SiteHeader, SiteHeaderFallback } from "@/components/layout/site-header";
+import {
+  MobileTabBar,
+  SiteFooter,
+  SiteHeader,
+  SiteHeaderFallback,
+} from "@/components/layout/site-header";
 
 export default function StoreLayout({ children }: LayoutProps<"/">) {
   return (
@@ -9,6 +14,11 @@ export default function StoreLayout({ children }: LayoutProps<"/">) {
       </Suspense>
       <main className="flex-1">{children}</main>
       <SiteFooter />
+      {/* Room for the fixed phone tab bar so it never covers the footer. */}
+      <div aria-hidden className="h-20 md:hidden" />
+      <Suspense>
+        <MobileTabBar />
+      </Suspense>
     </>
   );
 }

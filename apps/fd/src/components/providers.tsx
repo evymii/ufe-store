@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApiError } from "@/lib/api/client";
+import { StudioTransitionOverlay } from "@/features/studio-transition/studio-transition";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [client] = useState(
@@ -24,6 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       <TooltipProvider delay={300}>
         {children}
+        <StudioTransitionOverlay />
         <Toaster position="bottom-right" richColors />
       </TooltipProvider>
     </QueryClientProvider>

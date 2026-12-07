@@ -7,6 +7,10 @@ coverage
 *.log
 .DS_Store
 apps/bd/storage/
+# Lossless model masters when no R2 bucket is configured (private; never served).
+apps/bd/storage-archive/
+apps/bd/storage-test/
+apps/bd/storage-test-archive/
 test-results
 playwright-report
 *.tsbuildinfo
@@ -16,3 +20,5 @@ playwright-report
 apps/fd/public/hoodie/
 apps/fd/public/longsleeve/
 apps/fd/public/tshirt/
+apps/fd/public/zipup/
+.vercel

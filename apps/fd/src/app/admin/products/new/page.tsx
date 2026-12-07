@@ -1,4 +1,4 @@
-import { NewProductPage } from "@/features/admin/products-page";
+import { NewProductPage } from "@/features/admin/product-composer";
 
 // Client-gated admin screen (see admin/layout.tsx).
 export const instant = false;

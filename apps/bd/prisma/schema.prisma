@@ -12,9 +12,12 @@ generator client {
   provider = "prisma-client-js"
 }
 
+/// Neon: the app connects through the pooler (DATABASE_URL); migrations use the direct
+/// connection (DIRECT_URL). Locally both may be the same URL.
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -36,6 +39,14 @@ enum ModelStatus {
   ARCHIVED
 }
 
+/// Who can see a saved design. PUBLIC designs are approved by staff before the gallery shows them.
+enum DesignSharing {
+  PRIVATE
+  PENDING
+  PUBLIC
+  REJECTED
+}
+
 enum AssetKind {
   MODEL
   LOGO
@@ -48,8 +59,8 @@ enum OrderStatus {
   PAID
   IN_REVIEW
   IN_PRODUCTION
-  SHIPPED
-  DELIVERED
+  READY_FOR_PICKUP
+  PICKED_UP
   CANCELLED
   REFUNDED
 }
@@ -121,10 +132,11 @@ model Asset {
   createdBy    User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime  @default(now())
 
-  logos         Logo[]
-  fonts         Font[]
-  models        ProductModel[]
-  productImages ProductImage[]
+  logos          Logo[]
+  fonts          Font[]
+  models         ProductModel[]
+  productImages  ProductImage[]
+  designPreviews DesignVersion[]
 
   @@index([kind])
   @@index([checksum])
@@ -150,21 +162,23 @@ model Category {
 }
 
 model Product {
-  id           String        @id @default(cuid())
-  universityId String?
-  university   University?   @relation(fields: [universityId], references: [id], onDelete: SetNull)
-  categoryId   String
-  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  name         String
-  slug         String        @unique
-  description  String        @default("")
-  basePrice    Int
-  currency     String        @default("USD") @db.Char(3)
-  featured     Boolean       @default(false)
-  status       PublishStatus @default(DRAFT)
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
-  deletedAt    DateTime?
+  id             String        @id @default(cuid())
+  universityId   String?
+  university     University?   @relation(fields: [universityId], references: [id], onDelete: SetNull)
+  categoryId     String
+  category       Category      @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name           String
+  slug           String        @unique
+  description    String        @default("")
+  basePrice      Int
+  /// Price before a sale (minor units); shown crossed out when higher than basePrice.
+  compareAtPrice Int?
+  currency       String        @default("MNT") @db.Char(3)
+  featured       Boolean       @default(false)
+  status         PublishStatus @default(DRAFT)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
 
   images        ProductImage[]
   variants      ProductVariant[]
@@ -227,18 +241,28 @@ model ProductModel {
   id            String      @id @default(cuid())
   name          String
   version       Int         @default(1)
+  /// The web copy customers download (public storage).
   assetId       String
   asset         Asset       @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  /// Lossless master in the private archive (R2 / local); null for models uploaded before it.
+  masterKey     String?
+  masterBytes   Int?
+  /// ModelOptimizationReport for the current file.
+  optimization  Json?
   status        ModelStatus @default(UPLOADED)
   meshNames     String[]
   validation    Json?
   cameraPresets Json
   notes         String?
+  /// The apps/fd/public folder this model is published from (`pnpm models:sync`), e.g. "hoodie";
+  /// null for a model uploaded in the admin.
+  publicSource  String?     @unique
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
   deletedAt     DateTime?
 
   configs CustomizationConfig[]
+  designs Design[]
 }
 
 /// Draft customisation settings (1:1 with product). Published via ConfigurationRelease.
@@ -299,6 +323,8 @@ model PlacementRegion {
   allowedTypes String[]
   maxElements  Int      @default(3)
   sortOrder    Int      @default(0)
+  /// Named one-tap placement spots: [{ key, label, uv: [u, v], widthCm? }] (shared `anchorSchema`).
+  anchors      Json     @default("[]")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -355,7 +381,7 @@ model Color {
   products     ProductColor[]
   zones        ZoneColor[]
   logos        LogoColor[]
-  defaultZones ProductZone[] @relation("ZoneDefaultColor")
+  defaultZones ProductZone[]  @relation("ZoneDefaultColor")
 
   @@index([status])
 }
@@ -423,31 +449,46 @@ model LogoColor {
 // Designs
 // ------------------------------------------------------------------------------------------------
 
+/// A saved design on one garment: a product with a 3D setup, or a 3D model without a product
+/// (exactly one of `productId` / `modelId`, enforced by a check constraint).
 model Design {
-  id        String          @id @default(cuid())
-  userId    String
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  productId String
-  product   Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
-  name      String
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-  deletedAt DateTime?
-  versions  DesignVersion[]
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       Product?        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  modelId       String?
+  model         ProductModel?   @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  name          String
+  /// PRIVATE: owner only. PENDING: the owner asked to share `sharedVersion`; staff review it.
+  sharing       DesignSharing   @default(PRIVATE)
+  sharedVersion Int?
+  /// The approved version the public gallery shows (null: not in the gallery).
+  publicVersion Int?
+  reviewedAt    DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?
+  versions      DesignVersion[]
 
   @@index([userId, updatedAt])
+  @@index([sharing])
+  @@index([publicVersion])
 }
 
 /// Immutable design document revision.
 model DesignVersion {
-  id            String   @id @default(cuid())
-  designId      String
-  design        Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
-  version       Int
-  schemaVersion Int
-  configVersion Int
-  document      Json
-  createdAt     DateTime @default(now())
+  id             String   @id @default(cuid())
+  designId       String
+  design         Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  version        Int
+  schemaVersion  Int
+  configVersion  Int
+  document       Json
+  /// Front view (JPEG), stored when the owner asks to share this version.
+  previewAssetId String?
+  preview        Asset?   @relation(fields: [previewAssetId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
 
   cartItems  CartItem[]
   orderItems OrderItem[]
@@ -489,32 +530,35 @@ model CartItem {
 }
 
 model Order {
-  id                String               @id @default(cuid())
-  number            String               @unique
-  userId            String?
-  user              User?                @relation(fields: [userId], references: [id], onDelete: SetNull)
-  customerName      String
-  email             String
-  phone             String?
-  customerNote      String?
-  status            OrderStatus          @default(PENDING_PAYMENT)
-  currency          String               @db.Char(3)
-  subtotal          Int
-  shipping          Int
-  tax               Int
-  total             Int
-  shippingAddress   Json
-  idempotencyKey    String               @unique
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  items             OrderItem[]
-  payments          Payment[]
-  statusHistory     OrderStatusHistory[]
-  reservations      InventoryReservation[]
+  id              String                 @id @default(cuid())
+  number          String                 @unique
+  userId          String?
+  user            User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerName    String
+  email           String
+  phone           String?
+  /// Faculty / office / department buying for a group (optional).
+  department      String?
+  customerNote    String?
+  status          OrderStatus            @default(PENDING_PAYMENT)
+  currency        String                 @db.Char(3)
+  subtotal        Int
+  tax             Int
+  total           Int
+  /// Legacy: delivery address of orders placed before campus pickup (2026-12-03). Not written.
+  shippingAddress Json?
+  idempotencyKey  String                 @unique
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  items           OrderItem[]
+  payments        Payment[]
+  statusHistory   OrderStatusHistory[]
+  reservations    InventoryReservation[]
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@index([email])
+  @@index([department])
 }
 
 /// Immutable snapshot of what was bought.
@@ -537,17 +581,17 @@ model OrderItem {
 }
 
 model Payment {
-  id              String        @id @default(cuid())
-  orderId         String
-  order           Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  provider        String
-  providerRef     String?       @unique
-  amount          Int
-  currency        String        @db.Char(3)
-  status          PaymentStatus @default(PENDING)
-  rawEvent        Json?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  id          String        @id @default(cuid())
+  orderId     String
+  order       Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider    String
+  providerRef String?       @unique
+  amount      Int
+  currency    String        @db.Char(3)
+  status      PaymentStatus @default(PENDING)
+  rawEvent    Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
   @@index([orderId])
 }
@@ -567,15 +611,15 @@ model InventoryReservation {
 }
 
 model OrderStatusHistory {
-  id          String      @id @default(cuid())
+  id          String       @id @default(cuid())
   orderId     String
-  order       Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order       Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   fromStatus  OrderStatus?
   toStatus    OrderStatus
   note        String?
   changedById String?
-  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
-  createdAt   DateTime    @default(now())
+  changedBy   User?        @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
 
   @@index([orderId, createdAt])
 }
@@ -593,4 +637,26 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+/// Shop-wide payment and pickup details (a single row, id "store"). Edited in Admin › Settings.
+model StoreSettings {
+  id                String   @id @default("store")
+  bankName          String   @default("")
+  bankAccountName   String   @default("")
+  bankAccountNumber String   @default("")
+  pickupLocation    String   @default("")
+  pickupHours       String   @default("")
+  contactPhone      String   @default("")
+  paymentNote       String   @default("")
+  updatedAt         DateTime @updatedAt
+}
+
+/// Editable storefront content (Admin › Content): one row per Home section, holding the
+/// section's validated JSON (`homeSectionSchemas` in @ums/shared; images as asset references).
+/// A section without a row shows the built-in default.
+model SiteSection {
+  key       String   @id
+  content   Json
+  updatedAt DateTime @updatedAt
 }

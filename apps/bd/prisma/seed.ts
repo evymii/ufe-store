@@ -1,19 +1,27 @@
 /**
  * Development seed. Idempotent: safe to run repeatedly.
  *
- * Creates the platform-managed library (admin account, categories, colours, logos, fonts, the
- * reference hoodie model) and one fully configured, published hoodie product so the storefront
- * and editor work immediately. Everything here is ordinary database data that admins can edit
- * through the dashboard.
+ * Creates the platform-managed library (admin account, categories, colours, fonts). The store's
+ * 3D models come from apps/fd/public via `pnpm models:sync` and its logos from the admin.
+ *
+ * `--demo` also adds the Northbridge demo catalogue (placeholder logos, the procedural "Classic
+ * Hoodie" model and one configured product) for an empty development database. Never run it
+ * against the store's database: `models:sync` would archive the model and the logos are fake.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Prisma } from "@prisma/client";
-import { DEFAULT_LIMITS, DEFAULT_TOOLS, type ProductConfiguration } from "@ums/shared";
+import {
+  DEFAULT_CURRENCY,
+  DEFAULT_LIMITS,
+  DEFAULT_TOOLS,
+  type ProductConfiguration,
+} from "@ums/shared";
 import { prisma } from "../src/config/prisma";
 import { storeAsset } from "../src/modules/assets/asset.service";
-import { hashPassword } from "../src/modules/auth/auth.service";
+import { env } from "../src/config/env";
+import { syncStaffAccount } from "../src/modules/auth/staff-account";
 import { validateGlb } from "../src/modules/models/model-validator";
 import { presetsFromBounds } from "../src/modules/models/models.service";
 import { buildFromDraft, draftInclude } from "../src/modules/customization/configuration.builder";
@@ -22,24 +30,10 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const asset = (...p: string[]) => readFileSync(path.join(here, "seed-assets", ...p));
 
 async function main() {
-  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? "admin@university.test";
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-  if (!adminPassword) throw new Error("Set SEED_ADMIN_PASSWORD in apps/bd/.env");
-
-  const adminUsername = (process.env.SEED_ADMIN_USERNAME ?? "admin").trim().toLowerCase();
-  // The staff account's username/password always follow .env, so changing them there and
-  // re-running the seed rotates the credentials.
-  const admin = await prisma.user.upsert({
-    where: { email: adminEmail },
-    update: { username: adminUsername, passwordHash: await hashPassword(adminPassword) },
-    create: {
-      email: adminEmail,
-      username: adminUsername,
-      name: "Store Admin",
-      role: "SUPER_ADMIN",
-      passwordHash: await hashPassword(adminPassword),
-    },
-  });
+  if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD)
+    throw new Error("Set ADMIN_USERNAME and ADMIN_PASSWORD in apps/bd/.env");
+  await syncStaffAccount();
+  const admin = await prisma.user.findUniqueOrThrow({ where: { email: env.ADMIN_EMAIL } });
 
   const university = await prisma.university.upsert({
     where: { slug: "northbridge" },
@@ -117,19 +111,34 @@ async function main() {
       },
     });
   }
+  const demo = process.argv.includes("--demo");
   const tints = ["White", "Gold", "Navy", "Crimson", "Black"];
-  const logos = [
-    await seedLogo("crest.svg", "University Crest", "Full-colour official crest.", false, []),
-    await seedLogo("monogram.svg", "NU Monogram", "Circular monogram, single colour.", true, tints),
-    await seedLogo(
-      "wordmark.svg",
-      "Northbridge Wordmark",
-      "Official wordmark, single colour.",
-      true,
-      tints,
-    ),
-    await seedLogo("badge.svg", "Est. 1891 Badge", "Heritage badge, single colour.", true, tints),
-  ];
+  const logos = !demo
+    ? []
+    : [
+        await seedLogo("crest.svg", "University Crest", "Full-colour official crest.", false, []),
+        await seedLogo(
+          "monogram.svg",
+          "NU Monogram",
+          "Circular monogram, single colour.",
+          true,
+          tints,
+        ),
+        await seedLogo(
+          "wordmark.svg",
+          "Northbridge Wordmark",
+          "Official wordmark, single colour.",
+          true,
+          tints,
+        ),
+        await seedLogo(
+          "badge.svg",
+          "Est. 1891 Badge",
+          "Heritage badge, single colour.",
+          true,
+          tints,
+        ),
+      ];
 
   async function seedFont(file: string, family: string, displayName: string, weight: number) {
     const existing = await prisma.font.findFirst({ where: { family, weight, deletedAt: null } });
@@ -162,6 +171,11 @@ async function main() {
     ),
     await seedFont("inter-latin-700-normal.woff2", "Inter", "Modern Sans", 700),
   ];
+
+  if (!demo) {
+    console.log(`Seed complete. Admin: ${env.ADMIN_USERNAME}  (add --demo for the demo catalogue)`);
+    return;
+  }
 
   let model = await prisma.productModel.findFirst({
     where: { name: "Classic Hoodie", deletedAt: null },
@@ -199,8 +213,8 @@ async function main() {
         slug,
         description:
           "A 400 gsm brushed-fleece pullover hoodie with a lined hood, kangaroo pocket and ribbed cuffs. Design it yourself in 3D with official Northbridge marks and your own lettering.",
-        basePrice: 5900,
-        currency: "USD",
+        basePrice: 16_000_000,
+        currency: DEFAULT_CURRENCY,
         featured: true,
         status: "PUBLISHED",
         categoryId: categories["hoodies"]!.id,
@@ -210,7 +224,7 @@ async function main() {
             sku: `NB-HOOD-${size}`,
             size,
             stock: size === "XS" ? 0 : 40,
-            priceDelta: size === "XXL" ? 400 : 0,
+            priceDelta: size === "XXL" ? 1_000_000 : 0,
             sortOrder: i,
           })),
         },
@@ -331,7 +345,7 @@ async function main() {
     });
   }
 
-  console.log(`Seed complete. Admin: ${adminEmail}  Product: /products/${slug}`);
+  console.log(`Seed complete. Admin: ${env.ADMIN_USERNAME}  Product: /products/${slug}`);
 }
 
 main()
